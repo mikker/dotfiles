@@ -2346,6 +2346,14 @@ talkModeModifierTrigger = 'rightOption'
     phrase = 'tuna app'
     replacement = 'Tuna.app'
 
+    [[settings.dictationTextReplacements]]
+    phrase = 'Super Eagle'
+    replacement = 'Superego'
+
+    [[settings.dictationTextReplacements]]
+    phrase = 'Super Ego'
+    replacement = 'Superego'
+
 [[smartLinks.entries]]
 enabled = true
 name = 'Dash'

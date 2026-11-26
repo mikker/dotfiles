@@ -95,6 +95,7 @@ MOCK
 exit 0
 MOCK
   chmod +x "$MOCK_ROOT/bin/git" "$MOCK_ROOT/bin/wt" "$MOCK_ROOT/bin/fut" "$MOCK_ROOT/bin/pi"
+  unset FUT_SOCKET FUT_TERMINAL_ID FUT_WORKSPACE_ID
   export PATH="$MOCK_ROOT/bin:$ORIGINAL_PATH"
 }
 

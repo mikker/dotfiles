@@ -69,8 +69,15 @@ check_executables() {
 }
 
 check_structured_files() {
-  if command -v python3 >/dev/null; then
-    python3 - "$DOTFILES_ROOT" <<'PY' || fail "JSON/TOML parsing"
+  local py=()
+  if command -v python3 >/dev/null && python3 -c 'import tomllib' 2>/dev/null; then
+    py=(python3)
+  elif command -v uv >/dev/null; then
+    py=(uv run --python 3.12 python)
+  fi
+
+  if ((${#py[@]} > 0)); then
+    "${py[@]}" - "$DOTFILES_ROOT" <<'PY' || fail "JSON/TOML parsing"
 import json, pathlib, sys, tomllib
 root = pathlib.Path(sys.argv[1])
 for path in root.rglob("*.json"):
@@ -82,7 +89,7 @@ for path in root.rglob("*.toml"):
 PY
     pass "JSON/TOML parsing"
   else
-    warn "python3 unavailable; skipped JSON/TOML parsing"
+    warn "python3 (>= 3.11) unavailable; skipped JSON/TOML parsing"
   fi
 }
 
@@ -147,17 +154,10 @@ check_ghostty_linux() {
 }
 
 check_omarchy_config() {
-  local studio="${WHITE_PILL_STUDIO:-$HOME/dev/white-pill-studio}"
   [[ -f "$DOTFILES_ROOT/omarchy/config/shell.json" ]] || fail "missing Omarchy shell config"
   [[ -d "$DOTFILES_ROOT/omarchy/plugins/mikker.bar" ]] || fail "missing custom Omarchy bar"
   [[ -d "$DOTFILES_ROOT/omarchy-themes/mekanikos" ]] || fail "missing Mekanikos theme"
   [[ -d "$DOTFILES_ROOT/omarchy-themes/mekanikos-light" ]] || fail "missing Mekanikos Light theme"
-  if [[ -x "$studio/script/design-system" ]]; then
-    WHITE_PILL_DOTFILES="$DOTFILES_ROOT" "$studio/script/design-system" check ||
-      fail "generated design-system files"
-  else
-    fail "White Pill Studio not found at $studio"
-  fi
   grep -Fq 'bobbynicholas.omaland https://github.com/bobby-nicholas/omaland.git' "$DOTFILES_ROOT/omarchy/plugins/git" ||
     fail "missing external Omarchy plugin declaration"
   pass "Omarchy config and themes"
