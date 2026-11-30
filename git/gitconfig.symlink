@@ -90,3 +90,6 @@
 	helper = !/usr/bin/env gh auth git-credential
 [include]
   path = ~/.gitconfig.platform
+[credential "https://git.nexthub.sh"]
+	helper = 
+	helper = !/home/mikker/.local/bin/reforge auth git-credential
