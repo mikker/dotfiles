@@ -5,7 +5,7 @@ description: Write git commit messages. Use when asked to commit, write a commit
 
 # Git Commit Messages
 
-Write commit messages following these rules:
+**The project's convention comes first.** Check the trunk's recent history (`git log --format=%s -30`) and any contribution guide. If the project has an established style, such as Conventional Commits (`fix: …`), follow it, and use these rules only where they don't conflict. Otherwise, write commit messages following these rules:
 
 1. **Subject line**: Start with a capitalized imperative verb. ~50 chars max.
 2. **Blank line** between subject and body (if body exists).

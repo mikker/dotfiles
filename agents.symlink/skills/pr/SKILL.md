@@ -15,7 +15,7 @@ Read the [commit skill](../commit/SKILL.md) for guidance on describing changes a
 
 ## Format
 
-**Title:** Imperative change description.
+**Title:** Imperative change description, unless the project has its own title convention. Match the trunk's recent PR titles and commit subjects (for example `fix: …` / `feat: …`) when it does.
 
 **Description:**
 
