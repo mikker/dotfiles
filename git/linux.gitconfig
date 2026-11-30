@@ -1,3 +1,7 @@
 # Linux hosts do not necessarily have the private key stored in macOS Keychain.
 [commit]
 	gpgsign = false
+# The daemons' PATH has no ~/.local/bin, where reforge lives on Linux hosts.
+[credential "https://git.nexthub.sh"]
+	helper = 
+	helper = !$HOME/.local/bin/reforge auth git-credential

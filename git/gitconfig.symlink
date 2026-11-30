@@ -88,8 +88,9 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !/usr/bin/env gh auth git-credential
-[include]
-  path = ~/.gitconfig.platform
 [credential "https://git.nexthub.sh"]
 	helper = 
 	helper = !/usr/bin/env reforge auth git-credential
+# Last, so a platform's settings override the shared ones above.
+[include]
+  path = ~/.gitconfig.platform
