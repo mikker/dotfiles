@@ -54,7 +54,7 @@ check_link_safety() {
 check_executables() {
   local file first kind
   while IFS= read -r file; do
-    [[ "$file" == agents.symlink/skills/* || "$file" == agents.symlink/skills-bak/* ]] && continue
+    [[ "$file" == agents.symlink/skills/* ]] && continue
     [[ -f "$DOTFILES_ROOT/$file" && ! -L "$DOTFILES_ROOT/$file" ]] || continue
     [[ -x "$DOTFILES_ROOT/$file" ]] || continue
     first=$(head -c 2 "$DOTFILES_ROOT/$file" 2>/dev/null || true)
