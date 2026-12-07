@@ -2335,6 +2335,7 @@ holdToExecuteEnabled = true
 includeShiftInHyperKey = false
 screenPreference = 'primary'
 shelfAutoCloseWhenTasksComplete = true
+shelfWindowAlwaysOnTop = false
 switchToTextModeWhenNoResults = true
 talkModeModifierTrigger = 'rightOption'
 
@@ -2421,6 +2422,12 @@ requiresInput = true
 template = 'https://www.youtube.com/@MikkelMalmberg/search?query={{input}}'
 
 [[catalogSettings]]
+catalogIdentifier = 'camera-preview.commands'
+
+    [catalogSettings.values]
+    MirrorImage = 'true'
+
+[[catalogSettings]]
 catalogIdentifier = 'com.brnbw.tuna.plugins.mymind'
 
     [catalogSettings.values]
@@ -2447,7 +2454,7 @@ catalogIdentifier = 'tuna.prompts'
     [catalogSettings.values]
     AgentAllowBashTool = 'true'
     Provider = 'openai'
-    'Provider.openai.Model' = 'gpt-5.6-luna'
+    'Provider.openai.Model' = 'gpt-6-luna'
 
 [[catalogSettings]]
 catalogIdentifier = 'tuna.smart-links'
