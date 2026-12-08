@@ -45,8 +45,8 @@ discard work, or silently commit WIP on remote machines.
      - stashes (`git stash list`)
      - ahead/behind counts vs. `origin/<trunk>` and upstream tracking branch
      - extra worktrees and submodule state (`git submodule status`)
-   - Present a compact status table across machines so the starting state is
-     clear before mutating anything.
+   - Note the starting state per machine before mutating anything (only print a
+     separate pre-flight summary if you need to pause and ask the user).
 
 3. **Reconcile dirty work and unpushed commits**
    - Skip any checkout or worktree where an active thread is currently working.
@@ -78,10 +78,17 @@ discard work, or silently commit WIP on remote machines.
      superproject's pinned submodule pointer without explicit intent.
 
 5. **Report**
-   - Finish with a concise table per machine showing: machine, branch, commit,
-     ahead/behind, actions taken (fetched, pulled, pushed, rebased, submodule
-     updated), and anything skipped or waiting on a decision (dirty WIP, active
-     threads, stashes, conflicts, or unreachable machines).
+   - Keep the report compact and narrow-pane friendly — **avoid wide Markdown
+     tables** (especially with paths, long notes, or 5+ columns; they overflow
+     horizontally and wrap into tall empty rows).
+   - Lead with a one-line outcome (e.g., `All synced at main @ ccbf133f — nothing to push.`).
+   - Follow with a tight bullet list, one bullet per machine:
+     `- **<machine>** — \`<branch>\` @ \`<short-sha>\` (<actions taken, e.g. fast-forwarded 10 commits / already up to date / skipped: no checkout>)`
+   - Put extra details only when actionable or noteworthy (dirty WIP, active
+     threads, stashes, conflicts, unreachable machines, unpushed branches) as a
+     short sub-bullet or a brief **Notes** line underneath. Omit hostnames,
+     full checkout paths (unless ambiguous), `0/0` noise, and lists of stale
+     already-merged branches.
 
 ## Guardrails
 
