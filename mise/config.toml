@@ -34,6 +34,3 @@ claude = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["ruby", "node", "bun"]
-
-[settings.self_update]
-auto = true

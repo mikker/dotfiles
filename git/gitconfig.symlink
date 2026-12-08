@@ -94,3 +94,6 @@
 # Last, so a platform's settings override the shared ones above.
 [include]
   path = ~/.gitconfig.platform
+[url "https://github.com/"]
+	insteadOf = git@github.com:
+	insteadOf = ssh://git@github.com/
