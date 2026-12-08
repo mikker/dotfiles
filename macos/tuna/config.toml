@@ -51,14 +51,14 @@ abbreviation = 'gif'
 abbreviation = 'onepassword'
 
     [[aliases.entries.targets]]
-    catalogID = 'tuna.applications.all'
+    catalogID = 'tuna.applications'
     id = '/Applications/1Password.app'
 
 [[aliases.entries]]
 abbreviation = 'smit'
 
     [[aliases.entries.targets]]
-    catalogID = 'tuna.applications.all'
+    catalogID = 'tuna.applications'
     id = '/Applications/Transmit.app'
 
 [catalogConfiguration]
@@ -1329,7 +1329,7 @@ label = 'Media'
                 actionIdentifier = 'tuna.common-actions/open'
                 behavior = 'run'
                 presentation = 'automatic'
-                subjectIdentifiers = [ 'tuna.applications//Users/mikker/Applications/Chromium Apps.localized/YouTube.app' ]
+                subjectIdentifiers = [ 'tuna.applications//Users/mikker/Applications/YouTube.app' ]
                 type = 'savedCommand'
 
 [[comboMode.bindings]]
