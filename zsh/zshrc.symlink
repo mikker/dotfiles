@@ -90,3 +90,7 @@ fi
 
 # Dotfile wrappers intentionally override package-managed executables.
 export PATH="$DOTFILES/bin:$PATH"
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/mikker/.local/bin:$PATH"
