@@ -18,3 +18,10 @@ the recent history (`git log --format=%s -30` on the trunk) and any contribution
 project uses a style such as Conventional Commits (`fix: …`, `feat: …`), match it, including its
 casing and length. Use the commit and pr skills' style only where the project has no
 established convention.
+
+## Commands that can hang
+
+Never run a server or watcher in the foreground: start it as a process (process_start). Anything that
+can prompt or block (ssh, gh auth, op, tart, ~/Downloads on macOS) gets `timeout 60`. Never `grep -r`,
+`find` or glob `**` over `~`, `~/.superego`, `~/Library` or DerivedData; ask Superego with the `superego`
+CLI instead.
