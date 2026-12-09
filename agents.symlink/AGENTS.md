@@ -25,3 +25,6 @@ Never run a server or watcher in the foreground: start it as a process (process_
 can prompt or block (ssh, gh auth, op, tart, ~/Downloads on macOS) gets `timeout 60`. Never `grep -r`,
 `find` or glob `**` over `~`, `~/.superego`, `~/Library` or DerivedData; ask Superego with the `superego`
 CLI instead.
+
+Long jobs: start them as a process (process_start), then process_wait on them; never `sleep N` and check.
+For CI, run `gh run watch --exit-status` once.
