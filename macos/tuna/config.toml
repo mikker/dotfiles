@@ -2335,7 +2335,6 @@ holdToExecuteEnabled = true
 includeShiftInHyperKey = false
 screenPreference = 'primary'
 shelfAutoCloseWhenTasksComplete = true
-shelfWindowAlwaysOnTop = false
 switchToTextModeWhenNoResults = true
 talkModeModifierTrigger = 'rightOption'
 

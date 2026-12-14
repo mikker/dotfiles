@@ -8,8 +8,8 @@
 #font-family = "SF Mono"
 #font-family = "Pragmasevka Nerd Font"
 #font-family = "BitstromWera Nerd Font Mono"
-#font-family = "IBM Plex Mono"
-font-family = "IoskeleyMonoTerm Nerd Font Mono SemiCondensed"
+font-family = "IBM Plex Mono"
+#font-family = "IoskeleyMonoTerm Nerd Font Mono SemiCondensed"
 
 font-style = "Regular"
 font-size = 16
@@ -21,7 +21,7 @@ cursor-style = block
 cursor-style-blink = false
 cursor-color = #dd0455
 cursor-text = #ffffff
-shell-integration-features = no-cursor
+shell-integration-features = no-cursor,ssh-terminfo
 
 window-padding-x = 8
 window-padding-y = 4,8

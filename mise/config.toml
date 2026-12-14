@@ -31,6 +31,7 @@ yt-dlp = "latest"
 "pipx:llm" = "latest"
 "pipx:s3cmd" = "latest"
 claude = "latest"
+codex = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["ruby", "node", "bun"]
