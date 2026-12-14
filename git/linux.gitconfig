@@ -2,6 +2,6 @@
 [commit]
 	gpgsign = false
 # The daemons' PATH has no ~/.local/bin, where reforge lives on Linux hosts.
-[credential "https://git.nexthub.sh"]
+[credential "https://git.reforge.build"]
 	helper = 
 	helper = !$HOME/.local/bin/reforge auth git-credential
