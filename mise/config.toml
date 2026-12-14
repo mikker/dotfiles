@@ -32,6 +32,7 @@ yt-dlp = "latest"
 "pipx:s3cmd" = "latest"
 claude = "latest"
 codex = "latest"
+wrangler = { version = "latest", allow_builds = ["esbuild", "sharp", "workerd"] }
 
 [settings]
 idiomatic_version_file_enable_tools = ["ruby", "node", "bun"]
