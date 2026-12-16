@@ -5,9 +5,9 @@
 # Every key and command: https://mikker.github.io/Dinky/configuration/
 
 start-at-login = true
-workspaces = 5               # across all displays, one native Space each
+workspaces = 5               # virtual workspaces across all displays (DINKY_VIRTUAL_WORKSPACES=1)
 default-layout = 'accordion' # tiles | accordion
-follow-app-activation = true # Cmd-Tab and Dock clicks switch Spaces the fast way
+follow-app-activation = true # native Space follower only
 
 [accordion]
 padding = 30
@@ -47,9 +47,6 @@ accordion-edges = true
 # SketchyBar: same event names as the AeroSpace setup, so the bar scripts keep working.
 [hooks]
 startup = ['exec-and-forget brew services restart sketchybar']
-workspace-changing = [
-  'exec-and-forget sketchybar --trigger dinky_workspace_changing DINKY_DISPLAY=$DINKY_DISPLAY DINKY_WORKSPACE=$DINKY_WORKSPACE',
-]
 workspace-changed = [
   'exec-and-forget sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$DINKY_WORKSPACE',
 ]
@@ -87,8 +84,12 @@ run = 'layout floating'
 app-id = 'com.brnbw.Egomaxxing'
 run = 'layout floating'
 
+[[rules]]
+app-id = 'com.apple.ScreenSharing'
+run = 'layout floating'
+
 [mode.main]
-# override system, slow prev/next space
+# Dinky intercepts Mission Control arrows. Karabiner maps Fn to ctrl-alt-cmd.
 ctrl-left = 'workspace prev'
 ctrl-right = 'workspace next'
 
