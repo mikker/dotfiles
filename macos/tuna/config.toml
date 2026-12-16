@@ -69,12 +69,14 @@ folderDepthOverrides = []
     entryType = 'directory'
     filterMode = 'folders'
     id = '4920BDBB-E032-4F00-97C9-9CD2A2ECFEDF'
+    ignorePatterns = []
     path = '~/dev'
 
     [[catalogConfiguration.customFolders]]
     depthRawValue = 1
     entryType = 'directory'
     id = '7DD8B0C1-9632-4635-9E93-9896CD315580'
+    ignorePatterns = []
     path = '~/Library/Mobile Documents/iCloud~com~jellystyle~GIFwrapped~library/Documents'
 
     [[catalogConfiguration.customItems]]
@@ -1888,7 +1890,7 @@ label = 'dinky'
                         actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
                         behavior = 'run'
                         presentation = 'automatic'
-                        subjectIdentifiers = [ 'text:/Users/mikker/.dotfiles/bin/dinky layout scrolling' ]
+                        subjectIdentifiers = [ 'text:/Users/mikker/.dotfiles/bin/dinky workspace-layout scrolling' ]
                         type = 'savedCommand'
 
                 [[comboMode.bindings.destination.bindings.destination.bindings]]
@@ -1902,7 +1904,7 @@ label = 'dinky'
                         actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
                         behavior = 'run'
                         presentation = 'automatic'
-                        subjectIdentifiers = [ 'text:/Users/mikker/.dotfiles/bin/dinky layout master' ]
+                        subjectIdentifiers = [ 'text:/Users/mikker/.dotfiles/bin/dinky workspace-layout master' ]
                         type = 'savedCommand'
 
         [[comboMode.bindings.destination.bindings]]
@@ -1964,7 +1966,7 @@ label = 'dinky'
                         actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
                         behavior = 'run'
                         presentation = 'automatic'
-                        subjectIdentifiers = [ 'text:text:/Users/mikker/.dotfiles/bin/dinky move-window-to-workspace prev' ]
+                        subjectIdentifiers = [ 'text:/Users/mikker/.dotfiles/bin/dinky move-window-to-workspace prev' ]
                         type = 'savedCommand'
 
                 [[comboMode.bindings.destination.bindings.destination.bindings]]
@@ -2019,7 +2021,7 @@ label = 'dinky'
                         actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
                         behavior = 'run'
                         presentation = 'automatic'
-                        subjectIdentifiers = [ 'text:text:/Users/mikker/.dotfiles/bin/dinky move-window-to-workspace next' ]
+                        subjectIdentifiers = [ 'text:/Users/mikker/.dotfiles/bin/dinky move-window-to-workspace next' ]
                         type = 'savedCommand'
 
                 [[comboMode.bindings.destination.bindings.destination.bindings]]
