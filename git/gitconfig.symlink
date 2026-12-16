@@ -90,7 +90,7 @@
 	helper = !/usr/bin/env gh auth git-credential
 [credential "https://git.reforge.build"]
 	helper = 
-	helper = !/usr/bin/env reforge auth git-credential
+	helper = !$HOME/.local/bin/reforge auth git-credential
 # Last, so a platform's settings override the shared ones above.
 [include]
   path = ~/.gitconfig.platform
