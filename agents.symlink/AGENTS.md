@@ -8,8 +8,9 @@ instructions. If absent, continue normally.
 
 ## Posting on the user's behalf
 
-When posting anything public under the user's account (GitHub reviews, PR/issue comments,
-Discord/Slack messages, emails), start the text with "(Agent) " so readers know an agent wrote it.
+Only on GitHub, prefix comments (including review comments) and issue or pull request
+descriptions posted under the user's account with "(Agent) ". Do not add this prefix to
+titles, emails, Help Scout replies, welcome messages, Slack, Discord, or other communications.
 
 ## Commit messages and PR titles
 
