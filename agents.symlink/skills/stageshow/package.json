@@ -23,7 +23,7 @@
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.7.0",
-    "vite": "^6.4.5",
+    "vite": "^6.4.6",
     "typescript": "^5.6.3",
     "playwright-core": "~1.48.2",
     "postcss": "^8.5.6"
