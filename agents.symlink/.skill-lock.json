@@ -1,25 +1,6 @@
 {
   "version": 3,
   "skills": {
-    "stageshow": {
-      "source": "benjitaylor/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/benjitaylor/skills.git",
-      "skillPath": "stageshow/SKILL.md",
-      "skillFolderHash": "5f24a58c1b28ba9d208e576e3c6267ccd1fc1769",
-      "installedAt": "2026-11-01T21:49:52.804Z",
-      "updatedAt": "2026-11-01T21:49:52.804Z"
-    },
-    "playwriter": {
-      "source": "playwriter.dev",
-      "sourceType": "well-known",
-      "sourceUrl": "https://playwriter.dev/.well-known/agent-skills/playwriter/SKILL.md",
-      "skillFolderHash": "",
-      "sourceBaseUrl": "https://playwriter.dev",
-      "wellKnownDigest": "sha256:f873d60c1dcf987ad5e9c4bfbfc5a4375cffbcf46c102f2b3878aa9fd214fdd3",
-      "installedAt": "2026-11-26T22:21:24.515Z",
-      "updatedAt": "2026-11-26T22:21:24.515Z"
-    },
     "agents-sdk": {
       "source": "cloudflare/skills",
       "sourceType": "github",
