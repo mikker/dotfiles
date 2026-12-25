@@ -31,8 +31,12 @@ it deleted (`deleted` in `--json`). Symlinks that lead outside the folder are sk
 
 `push` prints an `open:` owner link (expires in 1 h) and, when shared, `view:`/`edit:` links: give the user those. Files
 are served under the item's root (`/s/<token>/…`), so **use relative paths** (`./app.js`, Vite `base: './'`); only
-`/_sdk.js` is root-relative. Every artifact runs in a CSP sandbox with an opaque origin: no cookies, and
+`/_sdk.js` and `/_kit.css` are root-relative. Every artifact runs in a CSP sandbox with an opaque origin: no cookies, and
 `localStorage`/`sessionStorage` are an in-memory shim that forgets on reload. **Persist with `gunk.data`.**
+
+**How it should look:** unless the user gave you design direction, run `gunk kit` (or fetch `<server>/_kit.md`) before
+writing the UI, and follow it. It's Gunk's UI kit: it says how to link `/_kit.css` and names the few classes to use;
+the stylesheet alone isn't enough. That way the app looks like the rest of Gunk.
 
 ## The SDK for apps: `<script src="/_sdk.js"></script>`
 
@@ -63,6 +67,25 @@ rejects at once).
 Viewers (read link) can read and subscribe but not write. Keep collections as **keyed maps** (`/todos/<id>`), not arrays:
 indices shift under concurrent edits. Seed initial data with `gunk new --data` or `gunk merge`.
 
+## Home screen
+
+An app adds to a phone's home screen as itself (Share → Add to Home Screen on its page), full screen, with the
+item's title and icon. Gunk adds what the page's `<head>` lacks: a manifest (`./_manifest`,
+standalone), `apple-touch-icon` (`./_icon/180`), `apple-mobile-web-app-capable`, `mobile-web-app-capable`,
+`apple-mobile-web-app-title` and a white `theme-color` (dark in dark mode too if the page declares
+`<meta name="color-scheme" content="light dark">`).
+
+- Name and icon: `gunk push ./app --title "Tally" --icon rocket` (a Phosphor name, one emoji, or `none`). Without
+  one, the icon is the title's first letter on a coloured tile; iOS also shows the letter for an emoji icon.
+- Fill the screen: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, and pad
+  edges with `env(safe-area-inset-top)` (`-bottom`, `-left`, `-right`).
+- Your own tag of the same kind wins; `<meta name="gunk-install" content="off">` turns them all off.
+- Add it from `<server>/_/open/<item-id>` (the dashboard's phone button on the item): it never expires, and opens
+  the app on a fresh private link for whoever signs in with access (an iOS home-screen app keeps its own sign-in).
+  An app added from a private `/c/` link comes back through it when that link expires; one added from a share
+  link works while the item is shared.
+- Chrome and Edge ignore manifests on sandboxed pages, so they add a shortcut rather than install the app.
+
 ## Start from a template
 
 ```sh
@@ -90,6 +113,28 @@ gunk text <item> --set file.md                             # whole-body replace,
 **Prefer `--replace`.** It changes one exact, unique occurrence and merges with people typing at the same time; if the
 text isn't found exactly once it fails (409): re-read and include more context. `--set` replaces the whole body only if
 nobody wrote since the revision it read (or `--if-rev`); on 409 it refuses, so use `--replace` rather than clobber.
+
+## References
+
+Use these Markdown references in a body:
+
+- Inline link: `[Notes](gunk:ID)`
+- Preview card: `![Notes](gunk:ID#preview)`
+- Live read-only document: `![Notes](gunk:ID#embed)`
+- Embedded app: `![Board](gunk:ID#app)` (target must have `index.html`)
+
+Replace ID with the full 32-character item ID, never a slug, capability or share
+token. References don't grant access.
+
+```sh
+gunk links <item> --json                       # items it references
+gunk backlinks <item> --limit 5 --json         # items that reference it
+gunk backlinks <item> --cursor <cursor> --json # next page in that direction
+```
+
+Each call returns one hop of readable summaries as `{items, cursor}`. Follow the
+cursor even if items is empty; stop at null. Limit counts candidates (1–20,
+default 10). Edits can take a few seconds to appear. Use `gunk get` for a chosen item.
 
 ## JSON data
 
