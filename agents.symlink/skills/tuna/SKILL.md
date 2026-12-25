@@ -28,13 +28,14 @@ needed. This is not an extension-development or Tuna contributor workflow.
 | Purpose | Default |
 | --- | --- |
 | Synced configuration | `~/Library/Application Support/Tuna/config.toml` |
-| AI prompt Markdown files | `~/Library/Application Support/Tuna/Prompts/` |
+| AI prompt Markdown files | `Prompts/` next to `config.toml` (normally `~/Library/Application Support/Tuna/Prompts/`) |
 | User scripts | `~/Library/Scripts` |
 | Installed extensions | `~/Library/Application Support/Tuna/Extensions/` |
 | CLI helper | `~/.local/bin/tuna` |
 
 Choose a custom **folder** in General → Configuration; Tuna always uses `config.toml` inside it.
 Prompts follow that folder in `Prompts/`; scripts, installed extensions, and the CLI do not move.
+Symlinked prompt folders are supported.
 Changing folders does not copy/import the old file: back it up, copy it into the chosen folder if
 wanted, then reload. A missing config on an untouched installation is normal.
 
