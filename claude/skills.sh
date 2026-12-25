@@ -3,6 +3,25 @@ set -euo pipefail
 
 source "${DOTFILES_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/script/lib.sh"
 
+# The old leaf (and even xcode-skills/) may be gone. Compare the surviving
+# skills directory by identity so relative paths and ~/.agents work too.
+for guide in "$DOTFILES_ROOT"/agents.symlink/guides/{cloudflare,xcode}/*/SKILL.md; do
+  [[ -f "$guide" ]] || continue
+  dir="${guide%/*}"
+  name="${dir##*/}"
+  dest="$HOME/.claude/skills/$name"
+  [[ -L "$dest" && ! -e "$dest" ]] || continue
+
+  old="$name"
+  [[ "$dir" == */guides/xcode/* ]] && old="xcode-skills/$name"
+  target="$(readlink "$dest")"
+  [[ "$target" == /* ]] || target="${dest%/*}/$target"
+  target="${target%/}"
+  if [[ "$target" == */"$old" && "${target%/"$old"}" -ef "$DOTFILES_ROOT/agents.symlink/skills" ]]; then
+    unlink "$dest"
+  fi
+done
+
 for skill_file in "$DOTFILES_ROOT"/agents.symlink/skills/*/SKILL.md \
                   "$DOTFILES_ROOT"/agents.symlink/skills/*/*/SKILL.md; do
   [[ -f "$skill_file" ]] || continue
