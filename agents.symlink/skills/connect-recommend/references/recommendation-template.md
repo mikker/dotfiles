@@ -11,7 +11,7 @@ Output MUST include all of these sections:
 - `recipient` configuration for destination or separate charges
 - Charge pattern with 2-3 sentence rationale
 - Seller and provider onboarding flow with onboarding method choice and rationale
-- Dashboard access flow and rationale by access mechanism (`express` login links, `full` direct `dashboard.stripe.com` access, `none` embedded-components-primary interface)
+- Dashboard access flow and rationale by access mechanism (for Accounts v2: `express` and `full` Dashboard Account Links, for Accounts v1: `express` login links and`full` direct `dashboard.stripe.com` access, `none` embedded-components-primary interface)
 - OAuth scope guidance when connecting existing Stripe accounts (only when user mentions OAuth or existing accounts; see compatibility-matrix section 4a)
 - Fee structure with platform fee model, fee-payer recommendation, funds-flow diagram, and stripe.com/pricing link
 - Embedded component recommendations tied to charge-pattern compatibility, with required `notification_banner` and charge-pattern caveats
@@ -54,9 +54,9 @@ Onboarding method: [embedded / Stripe-hosted]
 [Describe the full onboarding flow: sign up, create account, onboarding with the chosen method, Stripe verification, capability status verification, handling ongoing requirements, checking capability status on an ongoing basis. Only enable live transactions when the necessary capabilities are active.]
 
 ### D. Payments dashboard access for {sellerRole}
-- If dashboard=express: explain connected accounts access the Express dashboard through platform-generated Express login links, with embedded components for in-app workflows
-- If dashboard=full: explain connected accounts log in directly at `dashboard.stripe.com`
-- If dashboard=none: explain connected accounts don't use Stripe Dashboard login and embedded components are the primary interface for connected accounts
+- If dashboard=express: explain connected accounts access the Express dashboard through platform-generated Dashboard Account Links (Account Links v2 API, `account_dashboard` use case, with refresh handling), with embedded components for in-app workflows
+- If dashboard=full: explain connected accounts log in directly at `dashboard.stripe.com`, and that the platform can optionally create an account-scoped Dashboard Account Link
+- If dashboard=none: explain connected accounts don't use Stripe Dashboard login and embedded components are the primary interface for connected accounts. Creating a link doesn't enable Dashboard access
 
 ### E. Embedded components
 Recommended [Connect embedded components](https://docs.stripe.com/connect/supported-embedded-components):
@@ -69,7 +69,7 @@ Recommended [Connect embedded components](https://docs.stripe.com/connect/suppor
 [Note any charge-pattern caveats, if relevant]
 
 ### F. Webhook integration
-Use webhooks for reliable payment confirmation, especially for async payment methods. Always verify incoming webhook signatures before processing event data ([webhook signature verification](https://stripe.com/docs/webhooks/signatures)). Specific events and implementation details are covered in the build skill.
+Use webhooks for reliable payment confirmation, especially for async payment methods. Always verify incoming webhook signatures before processing event data ([webhook signature verification](https://stripe.com/docs/events/manage-webhook-endpoints#signature-errors)). Specific events and implementation details are covered in the build skill.
 
 ### G. Onboarding status gating
 Verify capability statuses with `stripe.v2.core.accounts.retrieve(id)` before enabling payouts and transfers:
@@ -139,10 +139,25 @@ Include this wording (adapted to context) when charge pattern is destination or 
 
 Always present loss liability and risk management as separate concepts:
 
-- **Loss liability** (`losses_collector`): who is financially responsible for negative balances on connected accounts.
-- **Risk management**: who detects and prevents fraud (Stripe Radar vs platform-managed).
+- **Loss liability** (`losses_collector`): who is financially responsible for negative balances on connected accounts. `losses_collector: "stripe"` is the API field that enables Stripe’s public **Managed Risk** product — a full-service solution covering merchant loss protection, ongoing risk monitoring and detection, risk interventions, negative-balance recovery, and risk operations. Don’t equate `losses_collector: "stripe"` with Managed Risk as if they were the same thing; describe the field as what enables the broader product.
+- **Risk management**: who detects and prevents fraud (Stripe Radar vs platform-managed). Radar is available regardless of who owns negative balance liability, but it is NOT optional when recommending Managed Risk (see below).
 
 When `losses_collector: application` (platform owns loss liability), emphasize that Radar is essential — fraudulent charges that slip through come directly out of the platform’s balance. For marketplaces using destination charges, the platform is merchant of record and must manage risk.
+
+**Radar requirement for Managed Risk:** Whenever a recommendation includes `losses_collector: "stripe"` (Express with Stripe-managed pricing, Express with platform-managed pricing, or full/Stripe/Stripe SaaS), explicitly recommend enabling Radar for Platforms alongside it. Managed Risk’s loss-protection model assumes Radar is active to catch transaction-level fraud; don’t present Managed Risk as replacing the need for Radar.
+
+### Express with Stripe-managed negative balance liability
+
+For direct charges with `dashboard: "express"` and `losses_collector: "stripe"`, with either Stripe-managed pricing (`fees_collector: "stripe"`) or platform-managed pricing (`fees_collector: "application"`):
+
+- Treat the configuration as generally available. Don’t require a public-preview disclosure or a preview API version. Use a supporting GA API version, such as `2026-11-18.endive`. Verify support and upgrade integrations that use older pinned versions.
+- Include a note that this configuration is only available for newly onboarded connected accounts. See “Migration limitation”.
+
+Keep these notes to two or three sentences total.
+
+### Migration limitation
+
+The Express + Stripe-managed pricing and Express + platform-managed pricing configurations can only be used for **new** connected accounts created going forward — existing connected accounts can’t be migrated to either configuration. If the platform already has connected accounts on another configuration (for example, existing Express accounts with platform-owned pricing and losses, or full-dashboard accounts) and wants one of these configurations, clarify that only newly onboarded accounts can use the new configuration; existing accounts keep their current configuration unless the platform pursues a separate account-migration path with Stripe. The dashboard choice (Express versus full) is a permanent, one-way decision made at account creation for each connected account and can’t be changed later, so the platform needs to confirm this before onboarding accounts under either configuration.
 
 ### Fee guidance rules
 
@@ -170,7 +185,9 @@ When `losses_collector: application` (platform owns loss liability), emphasize t
 
 #### Fee output requirements
 
-Every recommendation MUST explicitly:
+These requirements apply only when the recommendation does NOT use the Platform Pricing Tool. When the Platform Pricing Tool is recommended (see “Fee guidance rules” above), skip `applicationFeeIncludes` and any `application_fee_amount` math entirely — state that pricing is configured in the Platform Pricing Tool instead, and don’t set an explicit `application_fee_amount`.
+
+When NOT using the Platform Pricing Tool, every recommendation MUST explicitly:
 
 - Name the `applicationFeeIncludes` value (`stripe_fee_estimate` or `platform_fee_only`) and explain what it means for the platform’s margin
 - Show a funds flow diagram with the platform fee
@@ -178,13 +195,15 @@ Every recommendation MUST explicitly:
 
 #### Low-margin warning template
 
-This section only applies when the platform is NOT using direct charges with Stripe-owned pricing (`fees_collector: "stripe"`). In that configuration, the connected account pays Stripe fees directly and this concern doesn’t apply.
+This section applies unless the platform uses direct charges with Stripe-owned pricing (`fees_collector: "stripe"`). In that configuration, the connected account pays Stripe fees directly, so this concern doesn’t apply. When recommending the Platform Pricing Tool, retain the low-margin warning and margin explanation, but don’t include explicit `application_fee_amount` instructions because setting it overrides the tool’s pricing rules.
 
 When platform fee appears low relative to processing fees, keep this order:
 
-1. **Warn first**: explicitly state that the selected platform fee may be below Stripe processing fees, so the platform may lose money per transaction when it absorbs fees.
+1. **Warn first**: Explicitly state that the selected platform fee might be below Stripe processing fees, so the platform might lose money per transaction when it absorbs fees.
 2. **Show downside before fix**: include one concise illustrative example of net margin without fee passthrough (label assumptions clearly and link to [stripe.com/pricing](https://stripe.com/pricing)).
-3. **Then provide the fix**: recommend margin-preserving `application_fee_amount` logic (platform fee + estimated Stripe fee) and explain why it preserves margin.
+3. **Then provide the fix**:
+   - If NOT using the Platform Pricing Tool: recommend margin-preserving `application_fee_amount` logic (platform fee + estimated Stripe fee) and explain why it preserves margin.
+   - If using the Platform Pricing Tool: recommend configuring the tool to include Stripe’s estimated processing fee so the platform’s margin is preserved, and explicitly do NOT set `application_fee_amount` on the PaymentIntent.
 4. **Close with validation path**: link to [stripe.com/pricing](https://stripe.com/pricing) and recommend monitoring the margin report.
 
 Suggested warning phrasing:

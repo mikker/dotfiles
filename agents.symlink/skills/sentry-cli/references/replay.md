@@ -1,6 +1,6 @@
 ---
 name: sentry-cli-replay
-version: 0.45.0
+version: 4.9.0
 description: Search and inspect Session Replays
 requires:
   bins: ["sentry"]
@@ -11,16 +11,22 @@ requires:
 
 Search and inspect Session Replays
 
-### `sentry replay list <org/project>`
+### `sentry replay list [<org/project>]`
 
 List recent Session Replays
+
+**Arguments:**
+
+| Argument | Description |
+|----------|-------------|
+| `[<org/project>]` | &lt;org&gt;/ (all projects), &lt;org&gt;/&lt;project&gt;, or &lt;project&gt; (search) |
 
 **Flags:**
 - `-n, --limit <value> - Number of replays (1-1000) - (default: "25")`
 - `-q, --query <value> - Search query (Sentry replay search syntax)`
 - `-e, --environment <value>... - Filter by environment (repeatable, comma-separated)`
 - `-s, --sort <value> - Sort by: date, oldest, duration, errors, activity, or a raw replay sort field - (default: "date")`
-- `-t, --period <value> - Time range: "7d", "2026-08-01..2026-09-01", ">=2026-08-01" - (default: "7d")`
+- `-t, --period <value> - Time range: "7d", "2024-01-01..2024-02-01", ">=2024-01-01" - (default: "7d")`
 - `-f, --fresh - Bypass cache, re-detect projects, and fetch fresh data`
 - `-c, --cursor <value> - Navigate pages: "next", "prev", "first" (or raw cursor string)`
 
@@ -63,26 +69,49 @@ List recent Session Replays
 **Examples:**
 
 ```bash
+# List recent replays (project auto-detected)
+sentry replay list
+
 # List recent replays for a project
 sentry replay list my-org/frontend
 
-# Search across all projects in an org
+# Search across all projects in an organization
 sentry replay list my-org/ --query "environment:production"
 
 # Change the time window and sort
 sentry replay list my-org/frontend --period 24h --sort errors
 
-# Paginate through results
+# Find replays for a user
+sentry replay list my-org/frontend -q "user.email:foo@example.com"
+
+# Filter by environments
+sentry replay list my-org/frontend -e production -e canary
+
+# Show more results
+sentry replay list my-org/frontend --limit 50
+
+# Fetch the next page
 sentry replay list my-org/frontend -c next
+
+# Fetch the previous page
 sentry replay list my-org/frontend -c prev
 
-# Output machine-readable data
+# Output as JSON
 sentry replay list my-org/frontend --json
+
+# Find a project across organizations
+sentry replay list frontend
 ```
 
-### `sentry replay view <replay-id-or-url...>`
+### `sentry replay view [<org>/<project>] <replay-id-or-url>`
 
 View a Session Replay
+
+**Arguments:**
+
+| Argument | Description |
+|----------|-------------|
+| `[<org>/<project>] <replay-id-or-url>` | [&lt;org&gt;/&lt;project&gt;] &lt;replay-id or trace-id&gt; or &lt;replay-url&gt; |
 
 **Flags:**
 - `-w, --web - Open in browser`
@@ -132,17 +161,64 @@ View a Session Replay
 **Examples:**
 
 ```bash
-# View a replay by ID using auto-detected org/project context
+# View a replay by ID (organization and project auto-detected)
 sentry replay view 346789a703f6454384f1de473b8b9fcc
 
-# View a replay with an explicit org
+# View a replay in an explicit organization
 sentry replay view my-org/346789a703f6454384f1de473b8b9fcc
 
 # View a replay with explicit org/project context
 sentry replay view my-org/frontend/346789a703f6454384f1de473b8b9fcc
 
+# View a replay from its URL
+sentry replay view https://sentry.io/organizations/my-org/explore/replays/346789a703f6454384f1de473b8b9fcc/
+
+# View the replay linked to a trace
+sentry replay view my-org/frontend/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
 # Open a replay in the browser
 sentry replay view my-org/346789a703f6454384f1de473b8b9fcc --web
+```
+
+### `sentry replay download [<org>/<project>] <replay-id-or-url>`
+
+Download a Session Replay as rrweb JSON
+
+**Arguments:**
+
+| Argument | Description |
+|----------|-------------|
+| `[<org>/<project>] <replay-id-or-url>` | [&lt;org&gt;/&lt;project&gt;] &lt;replay-id or trace-id&gt; or &lt;replay-url&gt; |
+
+**Flags:**
+- `-o, --output <value> - Output path, or - for stdout (default: <replay-id>.rrweb.json in the current directory)`
+- `-f, --force - Replace the output file if it already exists`
+
+**JSON Fields** (use `--json --fields` to select specific fields):
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `org` | string | Organization slug |
+| `replayId` | string | ID of the replay downloaded |
+| `output` | string | Path the rrweb JSON was written to |
+| `segmentCount` | number | Recording segments fetched |
+| `eventCount` | number | rrweb events written |
+| `durationMs` | number | Replay duration in milliseconds |
+
+**Examples:**
+
+```bash
+# Download a replay as rrweb JSON to ./<replay-id>.rrweb.json
+sentry replay download my-org/346789a703f6454384f1de473b8b9fcc
+
+# Choose where the file goes
+sentry replay download my-org/346789a703f6454384f1de473b8b9fcc --output ./replay.json
+
+# Write the rrweb JSON to stdout
+sentry replay download my-org/346789a703f6454384f1de473b8b9fcc --output - | jq length
+
+# Download from a replay URL
+sentry replay download https://sentry.io/organizations/my-org/explore/replays/346789a703f6454384f1de473b8b9fcc/
 ```
 
 All commands also support `--json`, `--fields`, `--help`, `--log-level`, and `--verbose` flags.

@@ -95,7 +95,7 @@ Read <references/company-researcher.md> and perform those research steps, using 
 
 The research produces a structured analysis with confidence levels (HIGH/MEDIUM/LOW) for each decision dimension.
 
-**1d. Parse the agent’s output** — it returns a Research Findings table with confidence levels per dimension. Read the decision matrix at <references/decision-matrix.md> and map the findings to a recommended configuration. Then determine pre-fill behavior per dimension:
+**1d. Parse the agent’s output** — it returns a Research Findings table with confidence levels per dimension. Read the decision matrix at <references/decision-matrix.md> and map the findings to a recommended configuration. Then determine prefill behavior per dimension:
 
 - **HIGH confidence**: Auto-fill — don’t ask about this dimension
 - **MEDIUM confidence**: Suggest the inferred value and ask for quick confirmation
@@ -155,7 +155,9 @@ Then:
 
 - ALWAYS show a margin warning regardless of how the fee was obtained
 - Warn: “Your platform fee might be below Stripe’s processing fees at standard rates. Because the platform pays the Stripe processing fees, your net margin could be thin or negative. Check [stripe.com/pricing](https://stripe.com/pricing) for your region’s rates.”
-- If the charge pattern is `destination` or `direct` (with `fees_collector: "application"`): The platform needs to calculate `application_fee_amount` as platform fee + estimated Stripe processing fee (so that the platform preserves its margin) and (if the platform owns pricing) use the [Platform Pricing Tool](https://dashboard.stripe.com/settings/connect/platform_pricing)
+- If the charge pattern is `destination` or `direct` (with `fees_collector: "application"`): the platform owns pricing, so pick exactly ONE margin-preserving approach — don’t recommend both:
+  - Prefer the [Platform Pricing Tool](https://dashboard.stripe.com/settings/connect/platform_pricing) when available (destination or direct charges) — configure it to include Stripe’s estimated processing fee so the platform’s margin is preserved, and do NOT also set an explicit `application_fee_amount` on the PaymentIntent (an explicit fee overrides the tool’s pricing rules).
+  - Only calculate an explicit `application_fee_amount` (platform fee + estimated Stripe processing fee) when the platform isn’t using the Platform Pricing Tool.
 - If the charge pattern is `separate` (separate charges and transfers): `application_fee_amount` is NOT compatible. They need to calculate the net transfer amount to preserve margin instead of using `application_fee_amount`.
 - Recommend monitoring the [margin report](https://docs.stripe.com/connect/margin-reports.md) in the Stripe Dashboard
 
@@ -165,7 +167,7 @@ This check MUST run even when the fee was auto-filled with HIGH confidence. The 
 
 Run this AFTER Step 1 (or in parallel if the user said “scan my codebase”). Use codebase signals to supplement or corroborate the company research. **Don’t ask before scanning — just scan.**
 
-1. **Existing Connect config**: Check for `connect-recommend-plan.md` or any file at the project root that resembles a prior recommendation plan (for example, a file containing `## Recommended Connect integration plan`). If found, read it and note the prior configuration — use it to pre-fill or validate decisions in later steps, and present it to the user before asking questions they’ve already answered.
+1. **Existing Connect config**: Check for `connect-recommend-plan.md` or any file at the project root that resembles a prior recommendation plan (for example, a file containing `## Recommended Connect integration plan`). If found, read it and note the prior configuration — use it to prefill or validate decisions in later steps, and present it to the user before asking questions they’ve already answered.
 2. **Existing Stripe integration patterns**: Use Grep to search for Connect-specific patterns already in the codebase:
    - Connected account creation or references (`connected_account`, `account_id`, `stripe_account`)
    - Charge patterns in use (`destination`, `on_behalf_of`, `transfer_data`, `separate_charges`)
@@ -191,7 +193,7 @@ I found an existing Connect recommendation plan at [path].
 
 Options:
 
-- “Use it as a starting point” — pre-fill all decisions from the prior plan, then confirm each with the user in Step 3
+- “Use it as a starting point” — prefill all decisions from the prior plan, then confirm each with the user in Step 3
 - “Start fresh” — ignore the prior plan and run full discovery
 
 Update the checklist:
@@ -223,7 +225,7 @@ Critical guardrails (must enforce in all discovery paths):
 - For marketplace or intermediary checkout flows, default to destination charges unless behavior clearly indicates each seller runs their own checkout or payment relationship.
 - If the business mixes its own-brand sales with marketplace or intermediary flows, trigger Step 3b hybrid-flow handling and map each flow to its own charge-pattern and responsibility settings.
 - If the user needs hold-and-release timing, recommend separate charges and transfers (destination charges can’t hold funds and aren’t appropriate for hold-and-release behavior).
-- For SaaS with independent sellers that own customer relationships, use full dashboard + direct charges + embedded onboarding.
+- For SaaS with independent sellers that own customer relationships, select direct charges first — direct charges are the charge pattern for SaaS regardless of dashboard. Then choose the dashboard from the connected accounts’ operational needs: self-serve or low-operations sellers → Express dashboard (`dashboard: "express"`), paired with Stripe-managed pricing (`fees_collector: "stripe"`) and Stripe-managed negative balance liability (`losses_collector: "stripe"`) as the low-operations default, or platform-managed pricing (`fees_collector: "application"`) with Stripe-managed negative balance liability when the platform wants pricing control. Established merchants that need independent Stripe operations (their own Dashboard access, apps, full payment operations) → full Dashboard (`dashboard: "full"`) + Stripe-managed pricing + Stripe-managed negative balance liability. When recommending either generally available Express configuration: (1) use a supporting GA API version as described in <references/account-types.md>, without requiring a preview version or public-preview disclosure, (2) recommend enabling Radar for Platforms alongside Managed Risk, and (3) confirm during discovery whether the platform is onboarding new accounts or trying to migrate existing accounts — these configurations only work for newly onboarded accounts and the dashboard choice is permanent per account (see the discovery question in <references/discovery-questions.md>).
 - If the user asks “what account type should I use?”, reframe during discovery to Accounts v2 explicit fields (`dashboard`, `defaults.responsibilities`, and `merchant` or `recipient` by funds flow), not legacy account types. Read <references/account-types.md> for the full v2 configuration reference.
 - When describing low-margin scenarios, present warnings and risks before mitigation steps.
 - If `dashboard: "none"` is selected, include a concise full-scope warning about custom UI responsibilities.
@@ -261,7 +263,8 @@ Read <references/compatibility-matrix.md> and cross-check the proposed `(dashboa
    - If user mentions **Billing, Invoicing, or Payment Links** with destination charges, include a concise compatibility warning and recommend the nearest supported path.
    - If `dashboard: "full"` + `fees_collector: "stripe"` + charge pattern is `destination` or `separate`, treat as BLOCKED. Do NOT present this configuration. Output a BLOCKED notice and instruct the user to switch to direct charges.
    - If `dashboard: "full"` + `fees_collector: "application"`, treat as SALES-GATED regardless of charge pattern. Do NOT recommend for self-serve paths. Redirect to [Stripe sales](https://stripe.com/contact/sales).
-   - If `dashboard: "express"` + `fees_collector: "stripe"`, treat as BLOCKED and recommend either switching to full dashboard (Stripe-owned pricing) or platform-owned pricing.
+   - For **direct charges**, `dashboard: "express"` + `losses_collector: "stripe"` is generally available with either `fees_collector: "stripe"` (Stripe-managed pricing) or `fees_collector: "application"` (platform-managed pricing). Do NOT block either path. Use a supporting GA API version (see <references/account-types.md>), include a Radar recommendation and the new-accounts-only migration note, and point platforms using platform-managed pricing to the Platform Pricing Tool.
+   - `express/stripe/application` (Express dashboard + Stripe-managed pricing + platform-managed negative balance liability) remains BLOCKED for all charge patterns. Separately, every Express configuration with `losses_collector: "stripe"` remains BLOCKED for non-direct charge patterns.
 
 4. **Merchant-of-record consistency check:** Verify the recommended charge type matches the actual business relationship. Direct charges = connected account provides goods and services directly. Destination and separate charges and transfers = platform owns the customer relationship. Stripe does NOT enforce merchant of record at the API level — the code must be consistent.
 

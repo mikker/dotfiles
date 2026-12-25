@@ -102,35 +102,63 @@ Consider embedded components as a middle ground for less maintenance.
 
 Dashboard access for sellers or providers:
 
-- Express dashboard: provide sellers an Express login link from `stripe.accounts.createLoginLink(accountId)`.
-- Full Stripe dashboard: direct sellers to log in at [dashboard.stripe.com](https://dashboard.stripe.com).
+- Express dashboard: create a Dashboard Account Link with the [Account Links v2 API](https://docs.stripe.com/api/v2/core/account-links/create.md).
+- Full Stripe dashboard: direct sellers to log in at [dashboard.stripe.com](https://dashboard.stripe.com). The platform can also create a Dashboard Account Link to send a seller to their durable dashboard link.
 - No dashboard: platform uses embedded components or custom UI backed by Stripe API data.
 
 Dashboard selection logic:
 
 - **`dashboard: "full"`** when any of these apply:
-  - Sellers or providers “run their own business” or “want independence”
-  - SaaS-with-payments model
+  - Sellers or providers are established or enterprise merchants that need to access the full Stripe Dashboard directly, install Stripe apps, or manage payments, refunds, and payouts without relying on the platform’s UI
   - Businesses described as established or enterprise
-  - Direct charges pattern
-  - User asks for full dashboard / independent account management
-  - Fees and losses are both Stripe-managed
-- **SaaS-with-payments critical rule:** If the business is SaaS enabling independent sellers to accept payments and sellers are independent, use `dashboard: "full"`, `chargePattern: "direct"`, and `onboarding: "embedded"`.
+  - User asks for full dashboard or direct account management
+  - Fees and losses are both Stripe-managed AND the merchant needs these capabilities beyond what Express supports
 - **`dashboard: "express"`** when any of these apply:
-  - Sellers or providers are individual or less technical
+  - Sellers or providers are individual, self-serve, or less technical
   - Marketplace model with platform-owned checkout
   - Destination charges pattern
   - User wants a lightweight dashboard for sellers
   - Cobranding benefit is desired
+  - **SaaS with direct charges, self-serve or low-operations needs** — Express is now the default (Stripe-managed pricing + Stripe-managed negative balance liability; or platform-managed pricing + Stripe-managed negative balance liability). These direct-charge Express + Stripe-managed-negative-balance-liability configurations are generally available.
+- **SaaS-with-payments rule:** SaaS, direct charges, and Stripe-managed responsibilities no longer automatically imply full dashboard. Default to `dashboard: "express"` (Stripe-managed or platform-managed pricing) for self-serve or low-operations SaaS platforms. Use `dashboard: "full"` only when the merchant needs independent access, apps, or full payment operations beyond what Express provides.
 - **`dashboard: "none"`** when white-label or fully embedded control is required.
 
-Non-technical user language (“not tech savvy”) is a supporting signal, not a standalone override. It should reinforce a marketplace recommendation (`dashboard: "express"`), but it doesn’t override SaaS classification when sellers are independent businesses that own customer payment relationships.
+Non-technical user language (“not tech savvy”) is a supporting signal, not a standalone override. It should reinforce a marketplace recommendation (`dashboard: "express"`), but it doesn’t override the full Dashboard when established merchants need to access Stripe directly, install Stripe apps, or manage payments, refunds, and payouts without relying on the platform’s UI.
 
 When recommending, always explain why:
 
 - Express: cobranded seller dashboard with minimal maintenance.
 - Full: independent seller control over payments, refunds, and payouts.
 - None: white-labeled UX; platform owns all seller UI views (or uses embedded components).
+
+#### Q4b: New versus existing connected accounts (ask whenever `dashboard: "express"` + `losses_collector: "stripe"` + direct charges is being considered)
+
+Before finalizing a recommendation of `dashboard: "express"` + `losses_collector: "stripe"` with direct charges (Stripe-managed or platform-managed pricing), determine whether the platform is configuring newly onboarded accounts or trying to change the configuration of existing connected accounts. Ask the user:
+
+```
+Are these connected accounts you're onboarding for the first time, or accounts you already have on a different Stripe configuration today?
+```
+
+Options:
+
+- “New accounts — we haven’t onboarded them to Stripe yet”
+- “Existing accounts — they’re already on Stripe with a different configuration”
+- “A mix of both”
+
+Mapping:
+
+- **New accounts only** → `dashboard: "express"` + `losses_collector: "stripe"` + direct charges can be recommended without restriction (subject to the other compatibility checks).
+- **Existing accounts** (any or all) → This configuration CANNOT be used to migrate those existing accounts. Existing connected accounts keep their current dashboard, fee, and loss-liability configuration. If the platform wants this configuration, clarify it only applies to accounts newly onboarded going forward — don’t imply that existing accounts can be switched over using a settings change or an update to their account configuration.
+- **Mix of both** → Recommend this configuration for the new-account cohort only, and explicitly call out that the existing cohort is unaffected and stays on its current configuration.
+
+Always include this warning when recommending `dashboard: "express"` + `losses_collector: "stripe"` + direct charges:
+
+```
+WARNING: This configuration applies to new accounts only.
+- Existing connected accounts can't be migrated to it.
+- The dashboard choice (Express vs. full) is a permanent, one-way decision made at account creation for each connected account and can't be changed later.
+- If you have existing accounts on a different configuration, they'll keep that configuration; only newly onboarded accounts can use this configuration.
+```
 
 #### Q5: Dispute and refund responsibility (skip if auto-filled or confirmed)
 
@@ -179,9 +207,9 @@ If Q1 = Platform with service providers or SaaS:
   - “I’ll manage it with Radar — more control, more complexity”
   - “Use Stripe defaults for now”
 - Map:
-  - Stripe-managed → `riskManagement: { owner: "stripe", radarEnabled: false }`
-  - Platform-managed Radar → `riskManagement: { owner: "platform", radarEnabled: true, radarCustomRules: true }`
-  - Stripe defaults → `riskManagement: { owner: "stripe", radarEnabled: false }`
+  - **If the resulting configuration uses `losses_collector: "stripe"` (Managed Risk — SaaS with payments, including Stripe-managed or platform-managed pricing with Express dashboard, or full dashboard):** Radar for Platforms is REQUIRED regardless of which option the user picks, because Managed Risk’s loss-protection pricing assumes Radar is active. Use `riskManagement: { owner: "stripe", radarEnabled: true }` for “Let Stripe manage it” and “Use Stripe defaults for now,” and recommend enabling Radar for Platforms explicitly in the output — don’t describe it as something to add later.
+  - **Platform-managed Radar** → `riskManagement: { owner: "platform", radarEnabled: true, radarCustomRules: true }`
+  - **If the resulting configuration uses `losses_collector: "application"`** (for example, “platform with service providers” using destination charges): Stripe-managed → `riskManagement: { owner: "stripe", radarEnabled: false }`; Stripe defaults → `riskManagement: { owner: "stripe", radarEnabled: false }`
 
 If Q1 = Crowdfunding, subscription, or other:
 
@@ -273,7 +301,7 @@ Options:
 - “15%”
 - “Other (I’ll specify)”
 
-#### Q6b: `application_fee_amount` calculation (conditional)
+#### Q6b: application_fee_amount calculation (conditional)
 
 Ask only when charge pattern is destination. Don’t ask about `application_fee_amount` for separate charges and transfers — use transfer math instead. For direct charges with Stripe-owned pricing (`fees_collector: "stripe"`), the connected account pays Stripe fees and this question is moot. For direct charges with platform-owned pricing (`fees_collector: "application"`), the platform pays Stripe fees — use the Platform Pricing Tool.
 

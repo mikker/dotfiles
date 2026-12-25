@@ -14,13 +14,13 @@ Connect offers three ways to create charges involving connected accounts. The ch
 | **Platform fee** | `application_fee_amount` | `application_fee_amount` or calculate using `transfer_data.amount` | Manual calculation |
 | **Refund source** | Connected account’s balance | Platform’s balance | Platform’s balance |
 | **Multi-seller split** | No (one seller per charge) | No (one destination per charge) | Yes (multiple transfers) |
-| **Account requirements** | Most v2 configs — see BLOCKED combinations in the controller compatibility note below; the only charge type safe with `losses_collector: 'stripe'` | Requires `losses_collector: 'application'` | Requires `losses_collector: 'application'` |
+| **Account requirements** | Most v2 configs — see BLOCKED combinations in the controller compatibility note below; the only charge type with supported `losses_collector: 'stripe'` configurations for the full Dashboard and Express | Requires `losses_collector: 'application'` | Requires `losses_collector: 'application'` |
 | **Complexity** | Low | Low | High |
 | **Best for** | SaaS, seller-owned transactions | Marketplaces, on-demand | Multi-seller carts, complex splits |
 
 ### Direct Charges
 
-> **Controller Property Compatibility:** Works with most controller configurations, but NOT all. BLOCKED combinations for direct charges include: `fees_collector: 'stripe' + losses_collector: 'application'` (full or none dashboard), and Express dashboard configs other than `application/application`. This is the **only** charge type safe with `losses_collector: 'stripe'`. If the platform wants Stripe to own losses, direct charges are the only option.
+> **Controller Property Compatibility:** Works with most controller configurations, but NOT all. BLOCKED combinations for direct charges include: `fees_collector: 'stripe' + losses_collector: 'application'` (full or none dashboard), and `express/stripe/application`. Express dashboard also supports two generally available direct-charge combinations for self-serve SaaS platforms: `express/stripe/stripe` (Stripe-managed pricing) and `express/application/stripe` (platform-managed pricing), in addition to the standard `express/application/application`. This is the **only** charge type that works with `losses_collector: 'stripe'`. If the platform wants Stripe to own losses, direct charges are the only option — with `dashboard: "full"` or, for self-serve SaaS platforms, `dashboard: "express"` (Stripe-managed pricing or platform-managed pricing).
 
 #### How it works
 
@@ -73,15 +73,14 @@ Customer pays $100
 
 #### Refunds
 
-```javascript
-// Refund comes from connected account's balance
-const refund = await stripe.refunds.create({
-  charge: 'ch_xxx',
-  // Optionally refund the application fee too:
-  refund_application_fee: true,
-}, {
-  stripeAccount: 'acct_connected_account_id',
-});
+```curl
+# Refund comes from the connected account's balance
+# refund_application_fee: Optionally refund the application fee to the connected account too
+curl https://api.stripe.com/v1/refunds \
+  -u "<<YOUR_SECRET_KEY>>:" \
+  -H "Stripe-Account: {{CONNECTED_ACCOUNT_ID}}" \
+  -d "charge={{CHARGE_ID}}" \
+  -d refund_application_fee=true
 ```
 
 #### When to use
@@ -125,15 +124,15 @@ res.json({ clientSecret: paymentIntent.client_secret });
 
 #### Alternative: Specify transfer amount instead of fee
 
-```javascript
-const paymentIntent = await stripe.paymentIntents.create({
-  amount: 10000, // $100.00
-  currency: 'usd',
-  transfer_data: {
-    destination: 'acct_connected_account_id',
-    amount: 8500, // $85.00 goes to connected account (platform keeps $15)
-  },
-});
+```curl
+# amount: $100.00
+# transfer_data[amount]: $85.00 goes to connected account (platform keeps $15)
+curl https://api.stripe.com/v1/payment_intents \
+  -u "<<YOUR_SECRET_KEY>>:" \
+  -d amount=10000 \
+  -d currency=usd \
+  -d "transfer_data[destination]=acct_connected_account_id" \
+  -d "transfer_data[amount]=8500"
 ```
 
 #### Frontend (standard Stripe.js)
@@ -161,14 +160,15 @@ Customer pays $100
 
 #### Refunds
 
-```javascript
-// Refund comes from platform's balance
-const refund = await stripe.refunds.create({
-  payment_intent: 'pi_xxx',
-  // Optionally:
-  reverse_transfer: true, // Claw back from connected account
-  refund_application_fee: true, // Refund the platform fee too
-});
+```curl
+# Refund comes from the platform's balance
+# reverse_transfer: Optionally claw back from the connected account
+# refund_application_fee: Optionally refund the platform fee too
+curl https://api.stripe.com/v1/refunds \
+  -u "<<YOUR_SECRET_KEY>>:" \
+  -d "payment_intent={{PAYMENT_INTENT_ID}}" \
+  -d reverse_transfer=true \
+  -d refund_application_fee=true
 ```
 
 #### When to use
@@ -180,7 +180,7 @@ const refund = await stripe.refunds.create({
 - When the platform handles disputes
 - **NOT for hold-and-release or delivery-gated payouts** — funds transfer automatically to the connected account upon payment success. Use separate charges and transfers for delivery-gated payouts or any scenario requiring the platform to hold funds before releasing.
 
-#### Destination Charges with `on_behalf_of`
+#### Destination Charges with on_behalf_of
 
 > **Not covered by this guide.** `on_behalf_of` is an advanced variant that changes the merchant of record to the connected account while the charge lives on the platform. It has narrow use cases and significant complexity.
 > 
@@ -211,7 +211,7 @@ const paymentIntent = await stripe.paymentIntents.create({
 // Step 2: After payment_intent.succeeded webhook fires — latest_charge is null
 // at creation time and only populated on the confirmed PaymentIntent from the event
 // IMPORTANT: Always verify the webhook signature before processing event data.
-// See https://stripe.com/docs/webhooks/signatures for verification steps.
+// See https://stripe.com/docs/events/manage-webhook-endpoints#signature-errors for verification steps.
 const confirmedIntent = event.data.object; // payment_intent.succeeded payload
 const transfer = await stripe.transfers.create({
   amount: 8500, // $85.00 to connected account
@@ -235,7 +235,7 @@ await stripe.paymentIntents.create({
 
 // After payment_intent.succeeded webhook fires — latest_charge is null at creation time.
 // IMPORTANT: Always verify the webhook signature before processing event data.
-// See https://stripe.com/docs/webhooks/signatures for verification steps.
+// See https://stripe.com/docs/events/manage-webhook-endpoints#signature-errors for verification steps.
 const confirmedIntent = event.data.object; // payment_intent.succeeded payload
 const chargeId = confirmedIntent.latest_charge;
 
@@ -270,19 +270,25 @@ Customer pays $250
 
 #### Refunds
 
-```javascript
-// Refund the charge
-const refund = await stripe.refunds.create({
-  charge: 'ch_xxx',
-});
+```curl
+# Refund the charge
+curl https://api.stripe.com/v1/refunds \
+  -u "<<YOUR_SECRET_KEY>>:" \
+  -d charge=ch_xxx
+```
 
-// Manually reverse transfers
-await stripe.transfers.createReversal('tr_seller_a', {
-  amount: 8000,
-});
-await stripe.transfers.createReversal('tr_seller_b', {
-  amount: 12000,
-});
+```curl
+# Manually reverse the transfer to seller A
+curl https://api.stripe.com/v1/transfers/tr_seller_a/reversals \
+  -u "<<YOUR_SECRET_KEY>>:" \
+  -d amount=8000
+```
+
+```curl
+# Manually reverse the transfer to seller B
+curl https://api.stripe.com/v1/transfers/tr_seller_b/reversals \
+  -u "<<YOUR_SECRET_KEY>>:" \
+  -d amount=12000
 ```
 
 #### When to use

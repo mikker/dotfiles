@@ -17,13 +17,15 @@ Instead, configure accounts using three independent dimensions:
 | **Marketplace** | `express` | `application` | `application` | Destination | Embedded | Platform owns customer relationship; platform-owned pricing + loss liability required for Express dashboard today |
 | **On-demand services** | `express` | `application` | `application` | Destination | Embedded | Fast onboarding for drivers and providers; platform-owned pricing + loss liability required for Express |
 | **Professional services** | `express` | `application` | `application` | Destination | Embedded | Similar to marketplace; platform-owned pricing + loss liability required for Express |
-| **SaaS with payments** | `full` | `stripe` | `stripe` | Direct | Embedded | Sellers want independence, own Stripe accounts, own branding |
-| **Crowdfunding** | `express` | `application` | `application` | Separate | Embedded | Multi-party splits and delayed release. Use transfer math (not `application_fee_amount`) and platform-owned loss liability for transfer reversals |
+| **SaaS with payments (self-serve, minimal ops)** | `express` | `stripe` | `stripe` | Direct | Embedded | Default for self-serve SaaS platforms — lightweight dashboard, Stripe-managed pricing and negative balance liability |
+| **SaaS with payments (self-serve, pricing control)** | `express` | `application` | `stripe` | Direct | Embedded | For self-serve SaaS platforms that want to control pricing while keeping Stripe-managed negative balance liability; pair with the Platform Pricing Tool |
+| **SaaS with payments (established merchants)** | `full` | `stripe` | `stripe` | Direct | Embedded | Sellers want independence, own Stripe accounts, own branding, and need full, independent Stripe operations |
+| **Crowdfunding** | `express` | `application` | `application` | Separate | Embedded | Multiparty splits and delayed release. Use transfer math (not `application_fee_amount`) and platform-owned loss liability for transfer reversals |
 | **Subscription platforms** | `express` | `application` | `application` | Destination | Embedded | Recurring billing, platform manages subscriptions; platform-owned pricing + loss liability required for Express |
 | **E-commerce (white-label)** | `none` | `application` | `application` | Destination or Direct | Embedded | Full branding control. Use embedded components for white-label feel. Going fully custom (no embedded components) adds significant complexity — the platform must build and maintain all connected account UX including onboarding remediation, refund and dispute flows, and ongoing requirement collection. |
 | **Rental marketplace** | `express` | `application` | `application` | Destination | Embedded | Platform owns booking flow; platform-owned pricing + loss liability required for Express |
 | **Event ticketing** | `express` | `application` | `application` | Destination | Embedded | Platform manages event and ticket flow; platform-owned pricing + loss liability required for Express |
-| **B2B platforms** | `none` | `application` | `application` | Separate | Embedded | For complex enterprise multi-party flows, prefer Separate charges and transfers with transfer math. Don’t default to Destination in these scenarios. Often requires sales engagement for billing complexity — [Stripe sales](https://stripe.com/contact/sales). |
+| **B2B platforms** | `none` | `application` | `application` | Separate | Embedded | For complex enterprise multiparty flows, prefer Separate charges and transfers with transfer math. Don’t default to Destination in these scenarios. Often requires sales engagement for billing complexity — [Stripe sales](https://stripe.com/contact/sales). |
 
 **Note:** `fees` and `losses` columns refer to `defaults.responsibilities.fees_collector` and `defaults.responsibilities.losses_collector` in the v2 API. Values are `"stripe"` or `"application"` (your platform).
 
@@ -49,20 +51,23 @@ What dashboard should connected accounts see?
 ```
 Who collects fees and bears losses?
 ├── Marketplace (destination or separate charges) → fees_collector: "application", losses_collector: "application"
-│   Platform is merchant of record and should be responsible for paying Stripe fees
+│   Platform is merchant of record and is responsible for paying Stripe fees
 │   Platform-owned pricing + loss liability is REQUIRED for Express dashboard today
 │   Platform-owned loss liability enables connected account negative balances for transfer reversals
-├── SaaS (direct charges) → fees_collector: "stripe", losses_collector: "stripe" ← DEFAULT
+├── SaaS (direct charges), self-serve or low-operations → fees_collector: "stripe", losses_collector: "stripe" ← DEFAULT (Stripe-managed pricing, Express dashboard)
+│   Platform wants pricing control instead → fees_collector: "application", losses_collector: "stripe" (platform-managed pricing, Express dashboard; pair with Platform Pricing Tool)
+├── SaaS (direct charges), established merchants needing independent Stripe operations → fees_collector: "stripe", losses_collector: "stripe" (full dashboard)
 └── White-label or enterprise → fees_collector: "application", losses_collector: "application" (use embedded components; fully custom adds significant complexity)
 ```
 
 **Detailed rules:**
 
-- If sellers are independent businesses wanting their own Stripe access → `dashboard: "full"`
-- If sellers need lightweight access (common for marketplaces) → `dashboard: "express"` (typical default)
+- If sellers are independent businesses wanting their own Stripe access, apps, or full payment operations → `dashboard: "full"`
+- If sellers need lightweight access (common for marketplaces, and now also the default for self-serve SaaS) → `dashboard: "express"` (typical default)
 - If fully white-labeled, sellers never see Stripe → `dashboard: "none"`
 - Marketplace defaults: `dashboard: "express"` + `fees_collector: "application"` + `losses_collector: "application"`
-- SaaS defaults: `dashboard: "full"` + `fees_collector: "stripe"` + `losses_collector: "stripe"`
+- Self-serve SaaS defaults (direct charges only): `dashboard: "express"` + `fees_collector: "stripe"` + `losses_collector: "stripe"` (Stripe-managed pricing) — the low-operations default; use `fees_collector: "application"` (platform-managed pricing) when the platform wants pricing control. Both configurations are generally available.
+- SaaS defaults for established merchants that need independent Stripe operations: `dashboard: "full"` + `fees_collector: "stripe"` + `losses_collector: "stripe"`
 - Hybrid Express defaults (same accounts used for direct + destination or separate): keep `dashboard: "express"` + `fees_collector: "application"` + `losses_collector: "application"` for both sides
 
 #### Charge Pattern Selection
@@ -83,13 +88,13 @@ How many sellers per transaction?
 - If customers discover services on your platform and complete checkout in your platform flow (you own checkout UX, order confirmation, and payment operations) → **Destination**
 - Language saying payments should “belong to” or be “associated with” sellers, or that sellers should “run their own account,” is usually a payout expectation (who receives proceeds) or a dashboard-access preference, not a checkout-ownership signal. Destination charges satisfy payout expectations through automatic transfers and Express dashboard satisfies “own account” expectations. Only choose Direct when sellers independently own the checkout flow (their own payment page, their branding on statements, they handle refunds and disputes).
 - Choose **Direct** when the behavior is SaaS enablement: each seller runs their own payment relationship, customers pay the seller directly, seller branding appears on receipts and statements, and seller-side operations handle payment support, refunds, and disputes.
-- If multi-party splits needed → **Separate** (carts, one payment split across multiple parties)
+- If multiparty splits needed → **Separate** (carts, one payment split across multiple parties)
 - If “platform collects then pays out” → **Destination**
 - If “buyers pay sellers directly” → **Direct**
 - If one payment maps to one connected account and funds transfer immediately (payout timing to bank is controlled by payout schedule, not release logic) → **Destination**
 - If the platform needs to hold funds and only transfer to the connected account after a trigger (delivery, job completion, approval, campaign end) → **Separate** (use transfer math; don’t use `application_fee_amount`)
 - If one payment must be split across multiple connected accounts (for example, a multi-vendor cart) → **Separate**
-- For B2B enterprise flows with multi-party allocation, approval gates, or staged release, prefer **Separate** and do NOT default to **Destination**
+- For B2B enterprise flows with multiparty allocation, approval gates, or staged release, prefer **Separate** and do NOT default to **Destination**
 - If unsure and the flow is single-recipient, immediate-transfer marketplace behavior → **Destination** (safest default)
 
 #### Hybrid model guidance
@@ -157,7 +162,9 @@ How much control over onboarding UX?
 | Marketplace | Platform collects | Some custom | `express` | `application`/`application` | Destination | Embedded |
 | Marketplace | Platform collects | Fully custom | `none` | `application`/`application` | Destination | Embedded |
 | Marketplace | Direct to seller | Stripe handles | `full` | `stripe`/`stripe` | Direct | Embedded |
-| SaaS | Direct to seller | Stripe handles | `full` | `stripe`/`stripe` | Direct | Embedded |
+| SaaS (self-serve, minimal ops) | Direct to seller | Stripe handles | `express` | `stripe`/`stripe` | Direct | Embedded |
+| SaaS (self-serve, pricing control) | Direct to seller | Stripe handles | `express` | `application`/`stripe` | Direct | Embedded |
+| SaaS (established merchant, independent ops) | Direct to seller | Stripe handles | `full` | `stripe`/`stripe` | Direct | Embedded |
 | SaaS | Platform collects | Stripe handles | `express` | `application`/`application` | Destination | Embedded |
 | On-demand | Platform collects | Stripe handles | `express` | `application`/`application` | Destination | Embedded |
 | Crowdfunding | Platform collects | Stripe handles | `express` | `application`/`application` | Separate | Embedded |
@@ -174,7 +181,7 @@ How much control over onboarding UX?
 | **Marketplace** | Platform (mandatory) | Yes — strongly recommended | No — must self-manage | Platform is merchant of record for destination charges. Liable for fraud and disputes. Radar handles heavy lifting but platform bears ultimate responsibility. |
 | **On-demand services** | Platform (mandatory) | Yes — strongly recommended | No — must self-manage | Same as marketplace — platform facilitates transactions and bears liability. |
 | **Rental marketplace** | Platform (mandatory) | Yes — strongly recommended | No — must self-manage | Platform owns booking flow, bears fraud risk on facilitated payments. |
-| **SaaS with payments** | Stripe (recommended) | Optional | **Yes — recommended** | Stripe’s built-in protection handles most fraud. Platform can upgrade to Radar later if needed. |
+| **SaaS with payments** | Stripe (recommended) | **Required** — `losses_collector: "stripe"` enables Managed Risk (full dashboard, or Stripe-managed/platform-managed pricing with Express dashboard), and Managed Risk’s loss-protection pricing assumes Radar is active | **Yes — recommended** | Recommend Radar for Platforms alongside Managed Risk; don’t describe Radar as optional or something to add later when `losses_collector: "stripe"` is recommended. |
 | **Professional services** | Stripe (recommended) | Optional | **Yes — recommended** | Unless platform needs custom fraud rules, Stripe defaults are sufficient. |
 | **Crowdfunding** | Stripe (recommended) | Optional | **Yes — recommended** | Stripe-managed defaults are often sufficient for launch; reassess based on dispute and fraud patterns. |
 | **Subscription platforms** | Stripe (recommended) | Optional | **Yes — recommended** | Recurring billing has different risk profile — churn > fraud. Stripe’s defaults usually sufficient. |
@@ -184,6 +191,7 @@ How much control over onboarding UX?
 
 - If `chargePattern` is `destination` or `separate`, the platform is the merchant of record and MUST manage risk — but Radar does the heavy lifting.
 - If `chargePattern` is `direct`, Stripe-managed risk is available and recommended.
+- **Whenever `losses_collector: "stripe"` is recommended (Managed Risk — full dashboard, or Stripe-managed/platform-managed pricing with Express dashboard), Radar for Platforms is REQUIRED, not optional.** Don’t tell the platform it can “upgrade to Radar later” — recommend enabling Radar for Platforms as part of the same recommendation.
 - Self-managing risk adds: dispute webhook handling, Radar configuration, ongoing monitoring, and financial exposure. Always warn the user about this added complexity.
 - Stripe Radar is a tool platforms use to manage risk — it’s NOT the same as “Stripe manages risk for you.” When Radar is enabled, the platform is still responsible; Radar just automates the detection.
 
@@ -216,7 +224,7 @@ Stripe charges processing fees on every transaction. Rates vary by region, card 
 | **Direct charges** (`fees_collector: "application"`) | **Platform** pays Stripe fees | `application_fee_amount − Stripe_fees` |
 | **Separate charges & transfers** | **Platform** pays Stripe fees | Must account for fees in transfer math |
 
-> **Note:** Who pays Stripe fees on direct charges depends on the [`fees_collector` responsibility setting](https://docs.stripe.com/connect/direct-charges-fee-payer-behavior.md). When `fees_collector: "stripe"` (the default for SaaS), the connected account pays Stripe fees and the platform retains their full `application_fee_amount`. With `fees_collector: "application"` (used with Platform Pricing Tool and platform-owned pricing), the platform pays Stripe fees instead.
+Who pays Stripe fees on direct charges depends on the [fees_collector](https://docs.stripe.com/connect/direct-charges-fee-payer-behavior.md) responsibility setting. When `fees_collector: "stripe"` (the default for SaaS), the connected account pays Stripe fees and the platform retains their full `application_fee_amount`. With `fees_collector: "application"` (used with Platform Pricing Tool and platform-owned pricing), the platform pays Stripe fees instead.
 
 **Profitability warning:** If the platform’s desired fee margin is low relative to Stripe’s processing fees for their region, destination charges may cause per-transaction losses unless the `application_fee_amount` is set high enough to cover Stripe fees + the platform’s margin. DO NOT make definitive profit and loss claims with specific dollar amounts — pricing is situation-dependent.
 
@@ -230,7 +238,7 @@ Strongly recommend:
 
 After the user specifies their platform fee, identify the charge pattern first. This question applies to **destination charges** only. For **separate charges and transfers**, don’t ask how to set `application_fee_amount` — use transfer math instead. For direct charges with Stripe-owned pricing (`fees_collector: "stripe"`), the connected account pays Stripe fees and this question is moot. For direct charges with platform-owned pricing (`fees_collector: "application"`), the platform pays Stripe fees — use the Platform Pricing Tool.
 
-**IMPORTANT: With destination charges, the platform ALWAYS pays Stripe’s processing fees.** They are deducted from the platform’s balance, not the connected account’s. The platform can’t make connected accounts pay Stripe fees directly. The choice is how to calculate `application_fee_amount`.
+**IMPORTANT: With destination charges, the platform ALWAYS pays Stripe’s processing fees.** They’re deducted from the platform’s balance, not the connected account’s. The platform can’t make connected accounts pay Stripe fees directly. The choice is how to calculate `application_fee_amount`.
 
 Use Option A and Option B below as reference material for destination charges.
 
@@ -303,8 +311,8 @@ You can have Stripe own loss liability while still using Radar for fraud detecti
 
 **Recommendation depends on charge pattern:**
 
-- **Marketplaces (destination or separate charges):** Platform-owned loss liability. This is **required** for destination charges — it enables connected account balances to go negative, which the platform needs to reverse transfers (for example, for refunds or disputes). Also required for Express dashboard today.
-- **SaaS (direct charges):** Stripe-owned loss liability. SaaS platforms shouldn’t bear negative balance liability since the connected account is the merchant of record.
+- **Marketplaces (destination or separate charges):** Platform-owned loss liability. This is **required** for destination charges — it enables connected account balances to go negative, which the platform needs to reverse transfers (for example, for refunds or disputes). Also required for Express dashboard with non-direct charge patterns today.
+- **SaaS (direct charges):** Stripe-owned loss liability is the recommended default — SaaS platforms shouldn’t need to bear negative balance liability because the connected account is the merchant of record. This is available with Express dashboard (Stripe-managed or platform-managed pricing) or full dashboard.
 - **Enterprise or white-label:** Platform-owned. Full control = full responsibility.
 
 | Business Model | Recommended Loss Liability | Why |
@@ -316,7 +324,7 @@ You can have Stripe own loss liability while still using Radar for fraud detecti
 | **Event ticketing** | **Platform** | Same as marketplace — uses destination charges |
 | **Crowdfunding** | **Platform** | Uses separate charges — platform-owned loss liability enables flexible transfer reversals |
 | **Subscription platforms** | **Platform** | Uses destination charges — platform-owned loss liability required |
-| **SaaS with payments** | **Stripe** | SaaS platforms use direct charges — connected account is merchant of record |
+| **SaaS with payments** | **Stripe** | SaaS platforms use direct charges — connected account is merchant of record. Available with Express dashboard (Stripe-managed or platform-managed pricing) or full dashboard. |
 | **E-commerce (white-label)** | Platform | Full control = full responsibility (dashboard: none, platform-managed) |
 | **B2B platforms** | Platform | Enterprise requirements usually demand full control |
 
@@ -332,8 +340,8 @@ The platform profile page asks about “Negative balance liability” (formerly 
 When guiding users through this page, always:
 
 1. Explain what loss liability means in plain language with a concrete example
-2. Recommend platform-owned for marketplaces using destination or separate charges — required for transfer reversals and Express dashboard
-3. Recommend Stripe-owned for SaaS platforms using direct charges
+2. Recommend platform-owned for marketplaces using destination or separate charges — required for transfer reversals, and required for Express dashboard with those non-direct charge patterns
+3. Recommend Stripe-owned for SaaS platforms using direct charges — this works with either Express dashboard (Stripe-managed or platform-managed pricing) or full dashboard
 4. Keep this decision separate from Radar and fraud detection
 
 ### Integration Antipattern Warnings
@@ -346,10 +354,10 @@ These combinations are true antipatterns that Stripe will never support. Do NOT 
 
 1. **`losses_collector: "stripe"` + destination charges** — Liability and fee behavior don’t align with this charge pattern. Treat as BLOCKED when `losses_collector: "stripe"` is selected.
 2. **`losses_collector: "stripe"` + separate charges and transfers (including `on_behalf_of`)** — Same negative balance mechanism as destination charges. Platform can’t recover funds from connected accounts that only receive transfers.
-3. **Express dashboard + `losses_collector: "stripe"` + `fees_collector: "stripe"`** — Express dashboard requires platform to own both fees and losses (`application` and `application`). This is a hard API constraint — setting Express with Stripe-owned pricing produces an API rejection.
+3. **Express dashboard + `losses_collector: "stripe"` + non-direct charges** — Express dashboard with Stripe-managed negative balance liability is only supported for **direct** charges (Stripe-managed pricing with `fees_collector: "stripe"`, or platform-managed pricing with `fees_collector: "application"`). For destination charges or separate charges and transfers, this combination remains BLOCKED regardless of `fees_collector`. `express/stripe/application` (Express + Stripe-managed pricing + platform-managed losses) also remains BLOCKED for all charge patterns.
 4. **`dashboard: "full"` + destination charges or separate charges and transfers** — Full dashboard has reduced payment and dispute detail for destination and separate charges. Full dashboard provides complete payment and dispute management for direct charges only.
-5. **`fees_collector: "stripe"` + `losses_collector: "application"` (Stripe-owned pricing + platform-owned losses)** — This combination is BLOCKED for all charge types. The reverse — `fees_collector: "application"` + `losses_collector: "stripe"` — is SALES-GATED for `full` dashboard and BLOCKED for `none` and `express` dashboards.
-6. **(`on_behalf_of` is out of scope for this guide — redirect to docs or sales if encountered.)** **`on_behalf_of` with destination charges for marketplace use cases** — Do NOT use `on_behalf_of` for marketplaces. `on_behalf_of` makes the connected account the merchant of record, but in a marketplace the platform should be merchant of record. If a user requires `on_behalf_of`, direct them to [Stripe Connect docs](https://docs.stripe.com/connect/charges.md) or [Stripe sales](https://stripe.com/contact/sales).
+5. **`fees_collector: "stripe"` + `losses_collector: "application"` (Stripe-owned pricing + platform-owned losses)** — This combination is BLOCKED for all charge types and all dashboards. The reverse — `fees_collector: "application"` + `losses_collector: "stripe"` (platform-managed pricing + Stripe-managed losses) — is SALES-GATED for `full` dashboard, BLOCKED for `none` dashboard, and, for `express` dashboard, ALLOWED as a generally available path (platform-managed pricing) with direct charges only.
+6. **(`on_behalf_of` is out of scope for this guide — redirect to docs or sales if encountered.)** **`on_behalf_of` with destination charges for marketplace use cases** — Do NOT use `on_behalf_of` for marketplaces. `on_behalf_of` makes the connected account the merchant of record, but in a marketplace the platform is the merchant of record. If a user requires `on_behalf_of`, direct them to [Stripe Connect docs](https://docs.stripe.com/connect/charges.md) or [Stripe sales](https://stripe.com/contact/sales).
 7. **`application_fee_amount` with separate charges and transfers** — NOT compatible. Platforms using separate charges and transfers collect fees by transferring less than the charge amount.
 
 #### Blessed Paths (Safe Defaults)
@@ -357,12 +365,14 @@ These combinations are true antipatterns that Stripe will never support. Do NOT 
 | Business Model | Dashboard | Fees | Losses | Charge Type | Status |
 | --- | --- | --- | --- | --- | --- |
 | **Marketplace** | `express` | `application` | `application` | Destination | CAUTION — recommended path; always include Express dispute-visibility warning (see `compatibility-matrix.md`) |
-| **SaaS** | `full` | `stripe` | `stripe` | Direct | ALLOWED — connected accounts are independent merchants |
+| **Self-serve SaaS, Stripe-managed pricing** | `express` | `stripe` | `stripe` | Direct | ALLOWED — low-operations default for self-serve SaaS platforms |
+| **Self-serve SaaS, platform-managed pricing** | `express` | `application` | `stripe` | Direct | ALLOWED — for self-serve SaaS platforms that want pricing control; pair with the Platform Pricing Tool |
+| **SaaS** | `full` | `stripe` | `stripe` | Direct | ALLOWED — connected accounts are independent merchants that need full, independent Stripe operations |
 | **Enterprise** | `none` | `application` | `application` | Any | ALLOWED — full platform control |
 
-**Any deviation from these blessed paths should trigger a compatibility check against `compatibility-matrix.md`.** If the user’s choices lead to a BLOCKED combination, don’t present it. Explain why it fails and recommend the nearest allowed alternative.
+**Any deviation from these blessed paths must trigger a compatibility check against `compatibility-matrix.md`.** If the user’s choices lead to a BLOCKED combination, don’t present it. Explain why it fails and recommend the nearest allowed alternative.
 
-> **Scope boundary:** This guide supports the blessed paths above. Configurations outside these paths (full+application, `on_behalf_of`, OAuth, non-payments products like Issuing, Treasury, Capital, Tax, or Terminal) should trigger sales-led detection and redirect to docs or sales. `none` dashboard requires platform-owned pricing AND platform-owned losses — no other `none` combination is valid even for sold users.
+> **Scope boundary:** This guide supports the blessed paths above. Configurations outside these paths (full+application, `on_behalf_of`, OAuth, non-payments products like Issuing, Treasury, Capital, Tax, or Terminal) must trigger sales-led detection and redirect to docs or sales. `none` dashboard requires platform-owned pricing AND platform-owned losses — no other `none` combination is valid even for sold users.
 
 #### Additional Antipatterns to Watch For
 
