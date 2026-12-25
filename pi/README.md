@@ -64,8 +64,6 @@ workflows, `/btw`, `/copy-all`, or `/vim-review` extensions.
   It only modifies official OpenAI Responses/Codex endpoints; availability and
   pricing depend on your account/model. Enabled state appears in Pi's status area.
 
-The Elyx skill needs its separate CLI: `npm install --global @elyx-design/cli`.
-
 ## Maintenance
 
 ```sh
