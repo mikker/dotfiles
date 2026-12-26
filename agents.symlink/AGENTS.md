@@ -44,10 +44,11 @@ Once per nontrivial coding task, when the implementation is complete, review the
 whole task’s diff for simplicity. Do this before final verification, not after
 individual edits or intermediate commits.
 
-Knowing what you know now, would you build it this way from scratch? Look for
-code you can delete, branches you can simplify, and duplication you can replace
-with existing helpers or framework conventions. Prefer removing complexity to
-explaining it or hiding it behind a new abstraction.
+Knowing what you know now, would you build it this way from scratch?
+Remove dead code. Straighten logic paths by cutting redundant branches and
+unnecessary nesting. Use existing helpers or framework conventions to avoid
+duplication. Prefer removing complexity to explaining it or hiding it behind
+a new abstraction.
 
 Make worthwhile simplifications directly. Preserve behavior, stay within the
 scope of the task, and run the relevant checks on the final result.
