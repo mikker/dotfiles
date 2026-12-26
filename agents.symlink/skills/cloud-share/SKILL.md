@@ -1,6 +1,6 @@
 ---
 name: cloud-share
-description: Share files on the web from s3.brnbw.com, Mikkel's public S3 share. Use to upload an artifact, screenshot, image, video, HTML page, report, or a tiny static site (a folder with an index.html) and get a public link, or when asked to "share", "upload", "put it online", "give me a link to", or "cloud share" something.
+description: Upload files or static sites to s3.brnbw.com. Use only for explicit public uploads, “cloud share”, or requests naming this public S3 destination.
 ---
 
 # Cloud share

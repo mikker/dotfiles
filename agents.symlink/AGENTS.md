@@ -6,6 +6,11 @@ If `~/.agents/AGENTS.local.md` exists, read it before starting work.
 It contains machine-specific additions and overrides to these global
 instructions. If absent, continue normally.
 
+## Sharing
+
+If the destination is unclear, ask where to share before publishing. A request
+like “send me a link” alone doesn't choose Gunk or a public S3 upload.
+
 ## Posting on the user's behalf
 
 Only on GitHub, prefix comments (including review comments) and issue or pull request

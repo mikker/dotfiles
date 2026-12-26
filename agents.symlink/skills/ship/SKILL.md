@@ -1,13 +1,14 @@
 ---
 name: ship
-description: Commit all current work in logical chunks, synchronize it with origin/main or origin/master, run the full test suite, push to trunk, and update relevant tracker issues. Use when the user asks to ship, publish, or push all changes.
+description: Use when the user asks to ship Git changes or push them to trunk. Commit, sync, test and follow project push permissions.
 ---
 
 # Ship
 
 Ship the current branch's committed and uncommitted work to the trunk branch on
-`origin`. This skill is explicit authorization to create commits and push them,
-but never to force-push.
+`origin`. Follow the project's push rules before every push, including retries.
+This skill grants no push permission. If approval is required, stop after
+verification and ask before pushing.
 
 ## Workflow
 
@@ -77,5 +78,4 @@ but never to force-push.
 - Do not discard local work.
 - Do not push until every intended local change is committed and accounted for.
 - Do not push with unresolved or unexplained test failures.
-- Ask only for ambiguous target selection or substantive conflict decisions;
-  routine commit, rebase, test, and push steps are already authorized.
+- Ask when the target is ambiguous or a conflict needs a decision.

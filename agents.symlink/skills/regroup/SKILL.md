@@ -6,10 +6,13 @@ description: Synchronize git repositories across connected Superego machines —
 # Regroup
 
 Bring the current repository — or a user-specified set of repositories and
-machines — into sync across all connected Superego machines. This skill is
-explicit authorization to fetch, fast-forward, rebase clean idle checkouts, and
-push unpushed commits with normal fast-forward pushes, but never to force-push,
-discard work, or silently commit WIP on remote machines.
+machines — into sync across all connected Superego machines. Fetch, fast-forward and rebase clean idle checkouts.
+Follow each project's push rules on every machine. This skill grants no push
+permission. If approval is required, ask before pushing and continue with
+independent local checks while waiting.
+
+Run every SSH command with `timeout 60 ssh -o BatchMode=yes …`. If it times
+out, check the remote state before retrying any operation that changes it.
 
 ## Scope
 
@@ -57,7 +60,7 @@ discard work, or silently commit WIP on remote machines.
    - **Other machines**: never silently commit dirty WIP on a remote machine —
      another session or agent may be mid-edit. Report it and ask before
      committing.
-   - Push unpushed commits and local-only branches on clean, idle checkouts to
+   - When authorized, push commits and local-only branches from idle, clean checkouts to
      `origin` (`git push origin <branch>` or `-u origin <branch>`) so work is
      not stranded on one machine. Never force-push.
 
