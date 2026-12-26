@@ -12,6 +12,9 @@ Only on GitHub, prefix comments (including review comments) and issue or pull re
 descriptions posted under the user's account with "(Agent) ". Do not add this prefix to
 titles, emails, Help Scout replies, welcome messages, Slack, Discord, or other communications.
 
+Never send feedback to Sentry CLI maintainers unless the user explicitly approves the
+message. Do not include secrets, credentials, or personal data.
+
 ## Commit messages and PR titles
 
 Follow the repository's own convention first. Before writing a commit message or PR title, check
