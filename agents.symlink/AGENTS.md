@@ -17,7 +17,7 @@ titles, emails, Help Scout replies, welcome messages, Slack, Discord, or other c
 Follow the repository's own convention first. Before writing a commit message or PR title, check
 the recent history (`git log --format=%s -30` on the trunk) and any contribution guide. If the
 project uses a style such as Conventional Commits (`fix: …`, `feat: …`), match it, including its
-casing and length. Use the commit and pr skills' style only where the project has no
+casing and length. Use the commit skill’s style only where the project has no
 established convention.
 
 ## Commands that can hang
