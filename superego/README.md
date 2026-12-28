@@ -8,13 +8,45 @@ Both use `superego profile install`.
 
 ## Migrating from superego-profiles
 
-1. Check `superego profile sources` and `superego extensions` before and
-   after running the installer. Confirm both replacements are present and
-   contain what you need **before** retiring the combined source. Earlier
-   sources win, so temporary shadowing is expected.
-2. Back up local changes. If ready, run `superego profile remove <source>`
-   only for the old `superego-profiles` entry shown above. **Removing a Git
-   source deletes its managed clone.** Leave unrelated sources like Reforge
-   alone. Check `~/.superego/profiles` for legacy links that take precedence.
-3. Recheck both listings and `superego profile` for missing or shadowed names.
-   Rerun `superego profile types --user` to refresh editor links.
+Run these commands yourself in a terminal, not an agent shell. First update
+`~/.dotfiles` on all three machines and review the replacement sources.
+Keep `~` quoted so each daemon expands its own home directory.
+
+Run this check before installation, again before removal and once afterwards:
+
+```sh
+superego profile sources && superego profile && superego extensions
+for m in mbp workbox; do
+  superego profile sources -m "$m" && superego profile -m "$m" && superego extensions -m "$m" || break
+done
+```
+
+Stop on errors or unexpected sources. Don't replace a pinned Git ref (that
+can delete its clone). Leave unrelated sources such as Reforge alone.
+
+```sh
+superego profile install '~/dev/superego-extensions' &&
+superego profile install '~/.dotfiles/superego'
+```
+
+```sh
+for m in mbp workbox; do
+  superego profile install git:github.com/mikker/superego-extensions -m "$m" &&
+  superego profile install '~/.dotfiles/superego' -m "$m" || break
+done
+```
+
+Confirm both replacements are present and cover the profiles and extensions
+needed on each machine. Earlier sources can still shadow them. Back up the
+old checkout and managed clones, including untracked files.
+
+**Manual removal:** run only the matching command for each verified old entry.
+The local checkout stays; each Git removal **deletes that machine's clone**.
+
+- Local: `superego profile remove '~/dev/superego-profiles'`
+- mbp: `superego profile remove git:github.com/mikker/superego-profiles -m mbp`
+- workbox: `superego profile remove git:github.com/mikker/superego-profiles -m workbox`
+
+Recheck for missing or shadowed names, including legacy links in
+`~/.superego/profiles`. Refresh editor links with `superego profile types --user`
+in a shell on each machine (no `-m`).
