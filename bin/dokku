@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Check if $PWD/bin/dokku exists and is executable
 if [[ -x "./bin/dokku" ]]; then

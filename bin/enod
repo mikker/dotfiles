@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -ex
 
 current_branch=$(git branch | grep '*' | sed -e 's/* //')

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 if "$(dirname "$0")/is-this-dark-mode"; then

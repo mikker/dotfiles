@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 osascript -e '
 tell application "Google Chrome"
     tell the active tab of its first window
