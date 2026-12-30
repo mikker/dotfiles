@@ -35,4 +35,8 @@ codex = "latest"
 wrangler = { version = "latest", allow_builds = ["esbuild", "sharp", "workerd"] }
 
 [settings]
+# NixOS mise defaults all_compile = true; with nix-ld enabled, precompiled
+# binaries work everywhere without needing a C compiler or Python to build
+# Node/Ruby from source.
+all_compile = false
 idiomatic_version_file_enable_tools = ["ruby", "node", "bun"]

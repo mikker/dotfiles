@@ -1,0 +1,13 @@
+# Bootstrap and system packages only. Command-line tools live in
+# mise/config.toml so every machine gets the same versions.
+curl
+file
+git
+git-lfs
+mise
+mosh
+patchelf
+tmux
+tree
+vim
+zsh

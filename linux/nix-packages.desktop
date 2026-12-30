@@ -1,0 +1,3 @@
+# Desktop-only Nix packages (fonts).
+nerd-fonts.blex-mono
+nerd-fonts.iosevka

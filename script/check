@@ -17,7 +17,7 @@ check_shell_syntax() {
     first=$(head -n 1 "$DOTFILES_ROOT/$file" 2>/dev/null || true)
     case "$first" in
       '#!'*bash*|'#!'*'/sh')
-        /bin/bash -n "$DOTFILES_ROOT/$file" || fail "shell syntax: $file"
+        bash -n "$DOTFILES_ROOT/$file" || fail "shell syntax: $file"
         ;;
       '#!'*zsh*)
         if command -v zsh >/dev/null; then
@@ -104,7 +104,7 @@ check_brewfile() {
   local tool
   while IFS= read -r tool; do
     [[ "$tool" == jq ]] && continue
-    for file in macos/brew/Brewfile macos/brew/Brewfile.desktop linux/apt-packages linux/pacman-packages linux/aur-packages; do
+    for file in macos/brew/Brewfile macos/brew/Brewfile.desktop linux/apt-packages linux/pacman-packages linux/aur-packages linux/nix-packages linux/nix-packages.desktop; do
       if grep -Eq "^(brew\\(\"$tool\"|$tool\$)" "$DOTFILES_ROOT/$file"; then
         fail "$tool is owned by both mise and $file"
       fi
@@ -123,6 +123,8 @@ check_linux_dependencies() {
   local package manifest
   local pacman_manifest="$DOTFILES_ROOT/linux/pacman-packages"
   local apt_manifest="$DOTFILES_ROOT/linux/apt-packages"
+  local nix_manifest="$DOTFILES_ROOT/linux/nix-packages"
+  local nix_desktop_manifest="$DOTFILES_ROOT/linux/nix-packages.desktop"
 
   [[ -f "$pacman_manifest" ]] || { fail "missing pacman package manifest"; return; }
   for package in git mise tmux ttf-ibmplex-mono-nerd ttf-iosevka-nerd zsh; do
@@ -132,9 +134,17 @@ check_linux_dependencies() {
   for package in curl git git-lfs patchelf tmux zsh; do
     grep -Fxq "$package" "$apt_manifest" || fail "apt package manifest missing $package"
   done
+  [[ -f "$nix_manifest" ]] || { fail "missing Nix package manifest"; return; }
+  for package in curl file git git-lfs mise patchelf tmux zsh; do
+    grep -Fxq "$package" "$nix_manifest" || fail "Nix package manifest missing $package"
+  done
+  [[ -f "$nix_desktop_manifest" ]] || { fail "missing Nix desktop package manifest"; return; }
+  for package in nerd-fonts.blex-mono nerd-fonts.iosevka; do
+    grep -Fxq "$package" "$nix_desktop_manifest" || fail "Nix desktop package manifest missing $package"
+  done
   grep -Fxq 'ticket' "$DOTFILES_ROOT/linux/aur-packages" ||
     fail "Linux AUR package manifest missing ticket"
-  for manifest in arch ubuntu; do
+  for manifest in arch ubuntu nixos; do
     [[ -f "$DOTFILES_ROOT/linux/$manifest.sh" ]] || fail "missing $manifest dependency installer"
   done
   grep -Fq 'bat cache --build' "$DOTFILES_ROOT/bat/all.sh" ||

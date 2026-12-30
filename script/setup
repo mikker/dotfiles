@@ -196,6 +196,9 @@ dependencies() {
 # mise owns language runtimes and CLI tools. Later installers depend on them,
 # so install them right after system packages and expose them on PATH.
 tools() {
+  if [[ -d "$HOME/.nix-profile/bin" && ":$PATH:" != *":$HOME/.nix-profile/bin:"* ]]; then
+    export PATH="$HOME/.nix-profile/bin:$PATH"
+  fi
   if ! command_exists mise; then
     echo "Install mise"
     curl -fsSL https://mise.run | sh
@@ -245,6 +248,9 @@ run_linux_dependency_installer() {
       ;;
     *" debian "*|*" ubuntu "*)
       bash "$DOTFILES_ROOT/linux/ubuntu.sh"
+      ;;
+    *" nixos "*)
+      bash "$DOTFILES_ROOT/linux/nixos.sh"
       ;;
     *)
       fail "unsupported Linux distribution '$distro_id'; add its packages to script/setup"
